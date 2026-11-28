@@ -274,7 +274,7 @@ if(VTK_FOUND)
         set(vtk_dll_outdir "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
         # need per-config subdirectory for multi-config generators
         if(PDMATH_IS_MULTI_CONFIG)
-            string(APPEND vtk_dll_outdir "$<CONFIG>")
+            string(APPEND vtk_dll_outdir "/$<CONFIG>")
         endif()
         # get list of VTK DLLs (may contain generator expressions)
         pdmath_get_vtk_dlls(vtk_lib_dlls)
