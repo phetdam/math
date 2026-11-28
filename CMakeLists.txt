@@ -273,7 +273,7 @@ if(VTK_FOUND)
         # runtime output directory
         set(vtk_dll_outdir "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
         # need per-config subdirectory for multi-config generators
-        if(PDMPMT_IS_MULTI_CONFIG)
+        if(PDMATH_IS_MULTI_CONFIG)
             string(APPEND vtk_dll_outdir "$<CONFIG>")
         endif()
         # get list of VTK DLLs (may contain generator expressions)
