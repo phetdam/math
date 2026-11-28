@@ -50,7 +50,6 @@ function(pdmath_configure_file)
     if(NOT conf_args)
         message(FATAL_ERROR "no arguments provided after --")
     endif()
-    message(STATUS "conf_args ${conf_args}")
     # run configure file
     configure_file(${conf_args})
 endfunction()
