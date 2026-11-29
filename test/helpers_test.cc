@@ -59,12 +59,19 @@ protected:
 PDMATH_STATIC_DEFINE(HelpersMiscTest::ex_frame_)
   (HelpersMiscTest::ex_name_.size() + 2u, '-');
 
+// suppress deprecation warnings
+PDMATH_WARNINGS_PUSH()
+PDMATH_GNU_WARNINGS_DISABLE("-Wdeprecated-declarations")
+PDMATH_MSVC_WARNINGS_DISABLE(4996)
 /**
  * Test that `print_example_header` works as expected.
+ *
+ * @note Function is deprecated but test is kept for posterity.
  */
 TEST_F(HelpersMiscTest, PrintExampleHeaderTest)
 {
   auto header = pdmath::print_example_header(ex_path_, false);
+PDMATH_WARNINGS_POP()
   ASSERT_EQ(
     "+" + ex_frame_ + "+\n| " + ex_name_ + " |\n+" + ex_frame_ + "+", header
   );
