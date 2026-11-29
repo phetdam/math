@@ -8,7 +8,6 @@
 #ifndef PDMATH_NORMS_H_
 #define PDMATH_NORMS_H_
 
-// note: boost/math/tools/norms.hpp uses std::isfinite unqualified
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
