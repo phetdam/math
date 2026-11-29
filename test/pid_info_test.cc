@@ -14,7 +14,6 @@
 #include <Windows.h>
 #include <processthreadsapi.h>
 #else
-#include <sys/types.h>
 #include <unistd.h>
 #endif  // !defined(_WIN32)
 
