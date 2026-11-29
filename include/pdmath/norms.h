@@ -8,9 +8,13 @@
 #ifndef PDMATH_NORMS_H_
 #define PDMATH_NORMS_H_
 
-// needed for std::isfinite which boost/math/tools/norms.hpp uses unqualified
+// note: boost/math/tools/norms.hpp uses std::isfinite unqualified
 #include <cmath>
 
+#include "pdmath/features.h"
+#include "pdmath/helpers.h"
+
+#if PDMATH_HAS_BOOST
 // boost/math/tools/norms.hpp from Boost 1.74.0 seems to have forgotten to
 // indicate which isfinite() is being looked up so we introduce to namespace
 namespace boost::math::tools {
@@ -19,13 +23,13 @@ using std::isfinite;
 
 }  // namespace boost::math::tools
 
-#include <Eigen/Core>
 #include <boost/math/tools/norms.hpp>
-
-#include "pdmath/helpers.h"
-#include "pdmath/types.h"
+#endif  // PDMATH_HAS_BOOST
 
 namespace pdmath {
+
+// legacy implementation
+inline namespace v1 {
 
 /**
  * Base template class for vector/matrix norms.
@@ -40,14 +44,15 @@ public:
   virtual element_type operator()(const C_t&) = 0;
 };
 
+#if PDMATH_HAS_BOOST
 /**
  * Template class for the vector p-norm.
  *
  * When default constructed, defaults to the 2-norm, or Euclidean norm.
  *
- * @tparam V_t *Container* type representing a vector
+ * @tparam V_t *Container* type representing a vector, e.g. `Eigen::VectorXd`
  */
-template <typename V_t = Eigen::VectorXd>
+template <typename V_t>
 class p_norm : public norm<V_t> {
 public:
   PDMATH_USING_CONTAINER_TYPES(V_t);
@@ -85,13 +90,14 @@ public:
 private:
   unsigned int p_;
 };
+#endif  // PDMATH_HAS_BOOST
 
 /**
  * Template class implementation for the max (infinity) norm.
  *
- * @tparam V_t *Container* type reprsenting a vector
+ * @tparam V_t *Container* type representing a vector, e.g. `Eigen::VectorXd`
  */
-template <typename V_t = Eigen::VectorXd>
+template <typename V_t>
 class max_norm : public norm<V_t> {
 public:
   PDMATH_USING_CONTAINER_TYPES(V_t);
@@ -117,6 +123,8 @@ private:
     return std::abs(a) < std::abs(b);
   }
 };
+
+}  // inline namespace v1
 
 }  // namespace pdmath
 
