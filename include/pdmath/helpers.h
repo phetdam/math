@@ -38,14 +38,13 @@ namespace pdmath {
  *
  * Useful for identifying the program in `examples` being run by the user.
  *
- * @note This function is really not all that helpful. In the future we should
- *  should have something that creates a similar banner with just the file name
- *  and no attempt to have other intermediate paths.
+ * @deprecated Use `pdmath::program_banner` in place of this function.
  *
  * @param path Absolute path of program with `main`, e.g. `__FILE__`
  * @param print `true` to print header with an extra `\n`
  * @returns `std::string` giving the header to print
  */
+[[deprecated("use pdmath::program_banner in place of this function")]]
 inline auto print_example_header(std::string_view path, bool print = true)
 {
   constexpr std::string_view split_str{"math/examples"};
