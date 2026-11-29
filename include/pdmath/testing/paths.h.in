@@ -1,0 +1,26 @@
+/**
+ * @file testing/paths.h
+ * @author Derek Huang
+ * @brief C++ header for test paths
+ * @copyright MIT License
+ */
+
+#include <filesystem>
+
+namespace pdmath {
+namespace testing {
+
+/**
+ * Path to the unit test executable for the current build configuration.
+ *
+ * This is provided for testing `pid_info.h` and may be of future use in
+ * general. The path changes depending on the build config when using multi-
+ * config generators as they output binaries into per-config subdirectories.
+ */
+inline std::filesystem::path test_runner_path()
+{
+  return "@PDMATH_TEST_RUNNER_PATH@";
+}
+
+}  // namespace testing
+}  // namespace pdmath

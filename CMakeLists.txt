@@ -419,6 +419,9 @@ endif()
 
 # base include for this repo
 set(PDMATH_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+# include directories for config-independent + dependent generated headers
+set(PDMATH_BUILD_INCLUDE "${CMAKE_CURRENT_BINARY_DIR}/include")
+set(PDMATH_BUILD_CONFIG_INCLUDE "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/include")
 
 # configure version info. build suffix determined via Git
 if(Git_FOUND AND NOT PDMATH_BUILD_RELEASE)
@@ -484,7 +487,8 @@ add_library(pdmath::pdmath ALIAS pdmath)
 target_include_directories(
     pdmath INTERFACE
     $<BUILD_INTERFACE:${PDMATH_INCLUDE}>
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>
+    $<BUILD_INTERFACE:${PDMATH_BUILD_INCLUDE}>
+    $<${PDMATH_IS_MULTI_CONFIG}:$<BUILD_INTERFACE:${PDMATH_BUILD_CONFIG_INCLUDE}>>
     $<INSTALL_INTERFACE:include>
 )
 
