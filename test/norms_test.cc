@@ -14,6 +14,7 @@
 #include <Eigen/Core>
 #include <gtest/gtest.h>
 
+#include "pdmath/functional.h"
 #include "pdmath/helpers.h"
 #include "pdmath/types.h"
 
@@ -27,10 +28,10 @@ namespace {
 /**
  * Values used in the `NormsTest` test fixture for populating `std::vector`.
  *
- * Used later in `MaxNormTest` test to test the `boost_vector<double>` and
- * `eigen_vector<double>` specializations of `max_norm`.
+ * Used later in `MaxNormTest` test to test v1 norm object specializations. We
+ * purposefully include zeroes to ensure that the 0-[psuedo]norm works too.
  */
-#define NORMS_TEST_VECTOR_VALUES -5.7, 6, -NORMS_TEST_VALUES_ABS_MAX, 1.3
+#define NORMS_TEST_VECTOR_VALUES -5.7, 6, 0, -NORMS_TEST_VALUES_ABS_MAX, 0, 1.4
 
 /**
  * Template class rolling together a *Container* and an `unsigned int`.
@@ -58,11 +59,8 @@ public:
  */
 template <typename Tp>
 class NormsTest : public ::testing::Test {
-  using element_type = typename Tp::element_type;
 protected:
-  // to keep the tests simple, we require value_type to be double. this way we
-  // do not need to have different float/double comparison tolerances.
-  static_assert(std::is_same_v<double, element_type>);
+  using element_type = typename Tp::element_type;
   static const typename Tp::container_type values_;
   static constexpr element_type values_abs_max_ = NORMS_TEST_VALUES_ABS_MAX;
 };
@@ -73,6 +71,7 @@ const typename Tp::container_type NormsTest<Tp>::values_{
   {NORMS_TEST_VECTOR_VALUES}
 };
 
+// TODO: investigate rounding error with single precision
 using NormsTestTypes = ::testing::Types<
 // hack: MSVC incorrectly emits compile failure for line 119 when p_ is 0
 #ifdef _MSC_VER
@@ -81,8 +80,10 @@ using NormsTestTypes = ::testing::Types<
   norm_param_pair<pdmath::vector_d, 0>,
 #endif  // _MSC_VER
   norm_param_pair<Eigen::VectorXd, 1>,
-  norm_param_pair<pdmath::array_d<4>, 2>,
-  norm_param_pair<Eigen::Vector4d, 3>
+  norm_param_pair<pdmath::array_d<6>, 2>,
+  norm_param_pair<Eigen::VectorXd, 3>,
+  norm_param_pair<pdmath::vector_d, 4>,
+  norm_param_pair<pdmath::vector_d, 5>
 >;
 TYPED_TEST_SUITE(NormsTest, NormsTestTypes);
 
@@ -92,7 +93,7 @@ TYPED_TEST_SUITE(NormsTest, NormsTestTypes);
 TYPED_TEST(NormsTest, MaxNormTest)
 {
   pdmath::max_norm<typename TypeParam::container_type> norm;
-  EXPECT_DOUBLE_EQ(NORMS_TEST_VALUES_ABS_MAX, norm(TestFixture::values_));
+  EXPECT_DOUBLE_EQ(NORMS_TEST_VALUES_ABS_MAX, norm(this->values_));
 }
 
 /**
@@ -102,23 +103,39 @@ TYPED_TEST(NormsTest, MaxNormTest)
  */
 TYPED_TEST(NormsTest, PNormTest)
 {
-  using element_type = typename TypeParam::element_type;
+  using T = typename TypeParam::element_type;
   pdmath::p_norm<typename TypeParam::container_type> norm(TypeParam::p_);
   // compute expected norm
-  element_type e_norm = std::accumulate(
-    TestFixture::values_.cbegin(),
-    TestFixture::values_.cend(),
-    0.,
-    [](const element_type& tgt, const element_type& x)
-    {
-      return tgt + std::abs(std::pow(x, TypeParam::p_));
+  // note: special case for 0
+  auto e_norm = [this]
+  {
+    // 0-[pseudo]norm
+    if constexpr (!TypeParam::p_) {
+      T res{};
+      pdmath::for_each(this->values_, [&res](auto& v) { res += (v != T{}); });
+      return res;
     }
-  );
-  // for max norm, we don't take any fractional power
-  // compilation error in MSVC when p_ is 0 -- report? works in GCC just fine
-  e_norm = (TypeParam::p_) ? std::pow(e_norm, 1. / TypeParam::p_) : e_norm;
+    // p-norms
+    else
+      return std::pow(
+        std::accumulate(
+          this->values_.begin(),
+          this->values_.end(),
+          T{},
+          // note: static_cast to ensure correct overload is selected
+          [](T tgt, T x)
+          {
+            return tgt + std::pow(std::abs(x), static_cast<T>(TypeParam::p_));
+          }
+        ),
+        T{1} / TypeParam::p_
+      );
+  }();
   // compare against actual computed by norm
-  ASSERT_DOUBLE_EQ(e_norm, norm(TestFixture::values_));
+  if constexpr (std::is_same_v<T, float>)
+    EXPECT_FLOAT_EQ(e_norm, norm(this->values_));
+  else
+    EXPECT_DOUBLE_EQ(e_norm, norm(this->values_));
 }
 
 }  // namespace
