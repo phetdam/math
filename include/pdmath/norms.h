@@ -8,6 +8,7 @@
 #ifndef PDMATH_NORMS_H_
 #define PDMATH_NORMS_H_
 
+#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
@@ -43,10 +44,6 @@ public:
 
 namespace v2 {
 
-// TODO: rename lp_norm<P> to lp_norm_cpo<P> + add lp_norm_cpo<-1> that
-// implements operator(R&&, std::size_t) for dynamic p-norm evaluation. this
-// will replace the nasty variant-based implementation of v1 using v2
-
 /**
  * Customization point object for the vector p-norm.
  *
@@ -56,7 +53,7 @@ namespace v2 {
  * @tparam P Order of the norm
  */
 template <std::size_t P>
-class lp_norm {
+class lp_norm_cpo {
 public:
   /**
    * Return the p-norm of the given range.
@@ -66,8 +63,8 @@ public:
   template <typename R>
   auto operator()(
     R&& vs,
-    constraint_t<
-      std::is_convertible_v<range_value_t<R>, double> > = {}) const noexcept
+    constraint_t<std::is_convertible_v<range_value_t<R>, double> > = {})
+    const noexcept
   {
     using std::begin;
     using std::end;
@@ -106,10 +103,10 @@ public:
  * The return type is `std::size_t` for the count of non-zero elements.
  */
 template <>
-class lp_norm<0> {
+class lp_norm_cpo<0> {
 public:
   /**
-   * Return the l0 pseudo-norm of the given range.
+   * Return the 0-[pseudo]norm of the given range.
    *
    * @tparam R Input range
    */
@@ -135,19 +132,78 @@ public:
 };
 
 /**
+ * Specialization handling runtime selection of the norm order.
+ *
+ * Low-order values of `p` are directly handled via `lp_norm_cpo<p>`.
+ */
+template <>
+class lp_norm_cpo<SIZE_MAX> {
+public:
+  /**
+   * Return the p-norm of the given range.
+   *
+   * @tparam R Input range
+   *
+   * @param vs Input range
+   * @param p Order of the norm
+   */
+  template <typename R>
+  auto operator()(
+    R&& vs,
+    std::size_t p,
+    constraint_t<std::is_convertible_v<range_value_t<R>, double> > = {})
+    const noexcept
+  {
+    using std::begin;
+    using std::end;
+    // range value type + return type
+    using T = range_value_t<R>;
+    using U = std::conditional_t<std::is_floating_point_v<T>, T, double>;
+    // handle using hard-coded CPOs for common cases
+    switch (p) {
+    // note: need cast to ensure consistent deduced return types
+    case 0:   return static_cast<U>(lp_norm_cpo<0>{}(std::forward<R>(vs)));
+    case 1:   return lp_norm_cpo<1>{}(std::forward<R>(vs));
+    case 2:   return lp_norm_cpo<2>{}(std::forward<R>(vs));
+    case 3:   return lp_norm_cpo<3>{}(std::forward<R>(vs));
+    case 4:   return lp_norm_cpo<4>{}(std::forward<R>(vs));
+    default:  break;
+    }
+    // handle higher-order norms
+    // note: it need only be a LegacyIterator and st can be a sentinel type
+    auto it = begin(vs);
+    auto st = end(vs);
+    // starting value
+    U res{};
+    // note: only operator== needs implementation
+    while (!(it == st)) {
+      // note: use static_cast<U> to ensure correct overloading
+      res += std::pow(std::abs(static_cast<U>(*it)), static_cast<U>(p));
+      ++it;
+    }
+    return std::pow(res, 1 / static_cast<U>(p));
+  }
+};
+
+/**
  * Customization point object for the 0-[pseudo]norm.
  */
-inline constexpr lp_norm<0> l0_norm;
+inline constexpr lp_norm_cpo<0> l0_norm;
 
 /**
  * Customization point object for the 1-norm.
  */
-inline constexpr lp_norm<1> l1_norm;
+inline constexpr lp_norm_cpo<1> l1_norm;
 
 /**
  * Customization point object for the 2-norm.
  */
-inline constexpr lp_norm<2> l2_norm;
+inline constexpr lp_norm_cpo<2> l2_norm;
+
+/**
+ * Customization point object for the p-norm based on runtime selection of `p`.
+ */
+inline constexpr lp_norm_cpo<SIZE_MAX> lp_norm;
 
 }  // namespace v2
 
@@ -166,70 +222,12 @@ class p_norm : public norm<V_t> {
 public:
   PDMATH_USING_CONTAINER_TYPES(V_t);
 
-private:
-  // supported p-norms
-  // note: in practice we never go above 10 before reaching for max norm
-  using v2_norm_variant = std::variant<
-    std::monostate,
-    v2::lp_norm<0>, v2::lp_norm<1>, v2::lp_norm<2>, v2::lp_norm<3>,
-    v2::lp_norm<4>, v2::lp_norm<5>, v2::lp_norm<6>, v2::lp_norm<7>,
-    v2::lp_norm<8>, v2::lp_norm<9>, v2::lp_norm<10>
-  >;
-
-  /**
-   * Visitor type for invoking the p-norm.
-   *
-   * This takes a reference to the incoming container.
-   */
-  class v2_norm_visitor {
-  public:
-    /**
-     * Ctor.
-     *
-     * @param vs Container reference
-     */
-    v2_norm_visitor(const V_t& vs) noexcept : vs_{vs} {}
-
-    /**
-     * Invoke the p-norm invocable.
-     *
-     * @tparam P Order of the norm
-     *
-     * @param norm v2 p-norm invocable
-     */
-    template <std::size_t P>
-    auto operator()(v2::lp_norm<P> norm) const noexcept
-    {
-      // note: static_cast is for lp_norm<0>
-      return static_cast<element_type>(norm(vs_));
-    }
-
-    /**
-     * Catch-all for `std::monostate` or other types.
-     */
-    template <typename T>
-    element_type operator()(const T&) const
-    {
-      // TODO: maybe don't require RTTI here
-      throw std::runtime_error{
-        std::string{demangle(typeid(T))} + " is not a valid p-norm invocable"
-      };
-    }
-
-  private:
-    const V_t& vs_;
-  };
-
-public:
   /**
    * Constructor.
    *
-   * @param p `unsigned int` value of the `p` used for the p-norm.
+   * @param p Order of the norm
    */
-  p_norm(unsigned int p = 2)
-  {
-    init(p, std::make_index_sequence<std::variant_size_v<v2_norm_variant> - 1>{});
-  }
+  p_norm(unsigned p = 2) : p_{p} {}
 
   /**
    * Return the p-norm of the vector.
@@ -238,39 +236,11 @@ public:
    */
   element_type operator()(const V_t& vs) override
   {
-    return std::visit(v2_norm_visitor{vs}, norm_);
+    return v2::lp_norm(vs, p_);
   }
 
 private:
-  v2_norm_variant norm_;
-
-  /**
-   * Initialize the v2 norm object based on the run-time value.
-   *
-   * @tparam Is Indices 0 through `sizeof...(Is)` - 1
-   *
-   * @param p Order of the norm
-   */
-  template <std::size_t... Is>
-  void init(unsigned p, std::index_sequence<Is...>)
-  {
-    // iterate each value of Is until a match is found
-    (
-      [this, p]
-      {
-        if (Is == p) {
-          norm_ = v2::lp_norm<Is>{};
-          return false;
-        }
-        else
-          return true;
-      }() && ...
-    );
-    // not correctly initialized
-    if (std::holds_alternative<std::monostate>(norm_))
-      throw std::runtime_error{std::to_string(p) + "-norm not supported"};
-  }
-
+  unsigned p_;
 };
 
 // TODO: implement using v2::max_norm when possible
