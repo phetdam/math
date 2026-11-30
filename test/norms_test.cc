@@ -73,12 +73,7 @@ const typename Tp::container_type NormsTest<Tp>::values_{
 
 // TODO: investigate rounding error with single precision
 using NormsTestTypes = ::testing::Types<
-// hack: MSVC incorrectly emits compile failure for line 119 when p_ is 0
-#ifdef _MSC_VER
-  norm_param_pair<pdmath::vector_d, 1>,
-#else
   norm_param_pair<pdmath::vector_d, 0>,
-#endif  // _MSC_VER
   norm_param_pair<Eigen::VectorXd, 1>,
   norm_param_pair<pdmath::array_d<6>, 2>,
   norm_param_pair<Eigen::VectorXd, 3>,
