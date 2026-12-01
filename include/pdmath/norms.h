@@ -8,17 +8,13 @@
 #ifndef PDMATH_NORMS_H_
 #define PDMATH_NORMS_H_
 
+#include <algorithm>
 #include <climits>
 #include <cmath>
 #include <cstddef>
-#include <stdexcept>
-#include <string>
 #include <type_traits>
-#include <typeinfo>              // for well-formed typeid() usage
 #include <utility>
-#include <variant>
 
-#include "pdmath/demangle.h"
 #include "pdmath/helpers.h"
 #include "pdmath/type_traits.h"
 
@@ -59,6 +55,8 @@ public:
    * Return the p-norm of the given range.
    *
    * @tparam R Input range
+   *
+   * @param vs Input range
    */
   template <typename R>
   auto operator()(
@@ -109,6 +107,8 @@ public:
    * Return the 0-[pseudo]norm of the given range.
    *
    * @tparam R Input range
+   *
+   * @param vs Input range
    */
   template <typename R>
   constexpr auto operator()(
@@ -243,7 +243,69 @@ private:
   unsigned p_;
 };
 
-// TODO: implement using v2::max_norm when possible
+}  // inline namespace v1
+
+namespace v2 {
+
+/**
+ * Customization point object for the max (supremum) norm.
+ *
+ * This uses the same logic as `std::max_element()` but is enhanced to accept
+ * ranges with *LegacyIterator* or `std::input_iterator` iterators.
+ */
+class max_norm_cpo {
+public:
+  /**
+   * Return the max norm of the given range.
+   *
+   * @tparam R Input range
+   *
+   * @param vs Input range
+   */
+  template <typename R>
+  constexpr auto operator()(
+    R&& vs,
+    constraint_t<is_less_than_supported_v<range_value_t<R>> > = {})
+    const noexcept
+  {
+    using std::begin;
+    using std::end;
+    // range value type
+    using T = range_value_t<R>;
+    // begin iterator, return value, sentinel
+    // note: since the value is copy-constructible we don't need additional
+    // requirements on iterator copyability which is convenient
+    auto it = begin(vs);
+    auto res = *it;
+    auto st = end(vs);
+    // iterate
+    while (!(it == st)) {
+      // if signed we need to use std::abs()
+      if constexpr (std::is_signed_v<T>) {
+        if (auto v = std::abs(*it); res < v)
+          res = v;
+      }
+      // otherwise just use operator<() directly
+      else {
+        if (res < *it)
+          res = *it;
+      }
+      ++it;
+    }
+    // done
+    return res;
+  }
+};
+
+/**
+ * Customization point object for the max (infinity) norm.
+ */
+inline constexpr max_norm_cpo max_norm;
+
+}  // namespace v2
+
+// legacy implementation
+inline namespace v1 {
 
 /**
  * Template class implementation for the max (infinity) norm.
@@ -260,20 +322,7 @@ public:
    */
   element_type operator()(const V_t& x) override
   {
-    return std::abs(*std::max_element(x.cbegin(), x.cend(), max_comp));
-  }
-
-private:
-  /**
-   * Comparison function used by `std::max_element` in `operator()`.
-   *
-   * @param a `const T&` first value
-   * @param b `const T&` second value
-   * @returns `true` if `std::abs(a) < std::abs(b)` else `false`
-   */
-  static bool max_comp(const element_type& a, const element_type& b)
-  {
-    return std::abs(a) < std::abs(b);
+    return v2::max_norm(x);
   }
 };
 
