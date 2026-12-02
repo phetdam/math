@@ -148,7 +148,7 @@ public:
    * @param p Order of the norm
    */
   template <typename R>
-  auto operator()(
+  constexpr auto operator()(
     R&& vs,
     std::size_t p,
     constraint_t<std::is_convertible_v<range_value_t<R>, double> > = {})
