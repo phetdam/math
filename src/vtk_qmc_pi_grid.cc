@@ -23,6 +23,7 @@
 #include <vtkObject.h>
 #include <vtkPlotPoints.h>
 
+#include "pdmath/pid_info.h"
 #include "pdmath/vtk_actor.h"
 #include "pdmath/vtk_chart.h"
 #include "pdmath/vtk_image_writer.h"
@@ -124,9 +125,10 @@ PDMATH_MSVC_WARNINGS_POP()
     .render()
     ();
   // output path for PNG
-  auto png_path = std::filesystem::path{__FILE__}.replace_extension(".png");
+  auto png_path = pdmath::pid_path().replace_extension(".png");
   // create PNG pipeline for window that writes to file
-  std::cout << "writing " << png_path.filename() << "... " << std::flush;
+  std::cout << "writing " << std::filesystem::relative(png_path) << "... " <<
+    std::flush;
   pdmath::vtk_png_pipeline{}
     .input(win)
     .rgba()
