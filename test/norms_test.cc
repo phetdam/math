@@ -132,6 +132,8 @@ using NormsTestTypes = ::testing::Types<
   norm_test_input<Eigen::VectorXf, 3>,
   norm_test_input<pdmath::vector_f, 4>,
   norm_test_input<pdmath::vector_d, 5>,
+  norm_test_input<pdmath::vector_f, 6>,
+  norm_test_input<pdmath::array_d<6>, 7>,
   norm_test_input<pdmath::array_f<6>, SIZE_MAX>,
   norm_test_input<pdmath::vector_f, SIZE_MAX>
 >;
