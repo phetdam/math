@@ -691,37 +691,10 @@ template <typename T>
 using range_value_t = typename range_value<T>::type;
 
 /**
- * Traits type for an equality-comparable type.
- *
- * This simply tests that `a == b` is convertible to `bool`.
- *
- * @tparam T type
- */
-template <typename T, typename = void>
-struct is_equality_comparable : std::false_type {};
-
-/**
- * True specialization for equality-comparable types.
- *
- * @tparam T type
- */
-template <typename T>
-struct is_equality_comparable<
-  T,
-  std::enable_if_t<
-    std::is_convertible_v<decltype(std::declval<T>() == std::declval<T>()), bool>
-  > > : std::true_type {};
-
-/**
- * Indicate that a type is equality-comparable.
- *
- * @tparam T type
- */
-template <typename T>
-constexpr bool is_equality_comparable_v = is_equality_comparable<T>::value;
-
-/**
  * Traits type for testing that two types are equality-comparable.
+ *
+ * This tests that `a == b` is convertible to `bool`, where `a` has type `T`
+ * and `b` has type `U`, where `T` and `U` may be different types.
  *
  * @tparam T First type
  * @tparam U Second type
@@ -753,6 +726,24 @@ struct is_equality_comparable_with<
 template <typename T, typename U>
 constexpr bool
 is_equality_comparable_with_v = is_equality_comparable_with<T, U>::value;
+
+/**
+ * Traits type for an equality-comparable type.
+ *
+ * This simply tests that `a == b` is convertible to `bool`.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_equality_comparable : is_equality_comparable_with<T, T> {};
+
+/**
+ * Indicate that a type is equality-comparable.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_equality_comparable_v = is_equality_comparable<T>::value;
 
 /**
  * Traits type for a type that is inequality comparable.
