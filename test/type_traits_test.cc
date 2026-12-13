@@ -462,6 +462,247 @@ protected:
   }
 };
 
+// TODO: add iter_reference, range_reference tests
+
+/**
+ * `pdmath::iter_value` test input type.
+ *
+ * Use `pdmath::always_false<U>` to assert `pdmath::iter_value_t<T>` is not `U`.
+ * Use `pdmath::always_false<T>` is passed with `U` as `void` (unspecified) to
+ * explicitly test for SFINAE failure of `pdmath::iter_value_t` with `T`.
+ *
+ * @tparam T Input type
+ * @tparam U Expected type
+ */
+template <typename T, typename U = void>
+struct iter_value_test {};
+
+/**
+ * Partial specialization for `pdmath::iter_value` tests.
+ *
+ * @tparam T Input type
+ * @tparam U Expected type
+ */
+template <typename T, typename U>
+class TypeTraitsTest<iter_value_test<T, U>> : public ::testing::Test {
+protected:
+  /**
+   * Test function dispatcher template.
+   *
+   * For SFINAE to work we have to delay the instantiation and so cannot
+   * directly use `pdmath::iter_value_t<T>` which will fail during the
+   * instantiation of the `TypeTraitsTest<...>` itself.
+   *
+   * @tparam T_ Input type
+   * @tparam U_ Expected type
+   */
+  template <typename T_, typename U_, typename = void>
+  struct dispatcher {
+    void operator()() const
+    {
+      GTEST_FAIL() << "pdmath::iter_value_t SFINAE failure";
+    }
+  };
+
+  /**
+   * Partial specialization for well-formed `pdmath::iter_value_t`.
+   *
+   * @tparam T_ Input type
+   * @tparam U_ Expected type
+   */
+  template <typename T_, typename U_>
+  struct dispatcher<T_, U_, std::void_t<pdmath::iter_value_t<T_>> > {
+    void operator()() const
+    {
+      EXPECT_TRUE((std::is_same_v<pdmath::iter_value_t<T_>, U_>));
+    }
+  };
+
+  /**
+   * Partial specialization for well-formed `pdmath::iter_value_t`.
+   *
+   * @tparam T_ Input type
+   * @tparam U_ Expected type
+   */
+  template <typename T_, typename U_>
+  struct dispatcher<
+    T_, pdmath::always_false<U_>, std::void_t<pdmath::iter_value_t<T_>>
+  > {
+    void operator()() const
+    {
+      EXPECT_FALSE((std::is_same_v<pdmath::iter_value_t<T>, U_>));
+    }
+  };
+
+  void operator()() const
+  {
+    dispatcher<T, U>{}();
+  }
+};
+
+/**
+ * Partial specialization for `pdmath::iter_value_t` SFINAE failure tests.
+ *
+ * @tparam T Input type
+ */
+template <typename T>
+class TypeTraitsTest<iter_value_test<pdmath::always_false<T>, void>>
+  : public ::testing::Test {
+protected:
+  /**
+   * Test function dispatcher template.
+   *
+   * The default template indicates that SFINAE failed.
+   *
+   * @tparam T_ Input type
+   */
+  template <typename T_, typename = void>
+  struct dispatcher {
+    void operator()() const
+    {
+      GTEST_SUCCEED();
+    }
+  };
+
+  /**
+   * Partial specialization for well-formed `pdmath::iter_value_t`.
+   *
+   * @tparam T_ Input type
+   */
+  template <typename T_>
+  struct dispatcher<T_, std::void_t<pdmath::iter_value_t<T_>> > {
+    void operator()() const
+    {
+      GTEST_FAIL() << "pdmath::iter_value_t SFINAE succeeded";
+    }
+  };
+
+  void operator()() const
+  {
+    dispatcher<T>{}();
+  }
+};
+
+// TODO: add range_value tests
+
+/**
+ * `pdmath::is_equality_comparable_with` test input type.
+ *
+ * @tparam T First type
+ * @tparam U Second type
+ * @tparam B Expected result
+ */
+template <typename T, typename U, bool B>
+struct is_equality_comparable_with_test {};
+
+/**
+ * Partial specialization for `pdmath::is_equality_comparable_with` tests.
+ *
+ * @tparam T First type
+ * @tparam U Second type
+ * @tparam B Expected result
+ */
+template <typename T, typename U, bool B>
+class TypeTraitsTest<is_equality_comparable_with_test<T, U, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    // note: extra parentheses to traits helper is a single macro argument
+    EXPECT_EQ(B, (pdmath::is_equality_comparable_with_v<T, U>));
+  }
+};
+
+/**
+ * `pdmath::is_equality_comparable` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_equality_comparable_test {};
+
+/**
+ * Partial specialization for `pdmath::is_equality_comparable` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_equality_comparable_test<T, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_equality_comparable_v<T>);
+  }
+};
+
+// note: reused by pdmath::is_inequality_comparable tests. Test should be a
+// class template that takes the input type and expected boolean result
+template <template <typename, bool> typename Test>
+using is_equality_comparable_test_types_template = ::testing::Types<
+  Test<std::vector<double>::iterator, true>,
+  Test<int, true>,
+  Test<const char*, true>,
+  Test<const void*, true>,
+  // LegacyIterator doesn't have to be equality comparable
+  Test<pdmath::basic_fibonacci_generator, false>,
+  // LegacyInputIterator requires equality comparable
+  Test<pdmath::fibonacci_generator, true>,
+  Test<std::mutex, false>
+>;
+
+/**
+ * `pdmath::is_inequality_comparable` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_inequality_comparable_test {};
+
+/**
+ * Partial specialization for `pdmath::is_inequality_comparable` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_inequality_comparable_test<T, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_inequality_comparable_v<T>);
+  }
+};
+
+/**
+ * `pdmath::is_legacy_input_iterator` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_legacy_input_iterator_test {};
+
+/**
+ * Partial specialization for `pdmath::is_legacy_input_iterator` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_legacy_input_iterator_test<T, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_legacy_input_iterator_v<T>);
+  }
+};
+
 // TODO: add more partial specializations and support code for TypeTraitsTest
 
 // TypeTraitsTest input types
@@ -559,6 +800,7 @@ TYPED_TEST_SUITE(
         is_semiregular_test<std::unique_ptr<int>, false>,
         is_semiregular_test<std::lock_guard<std::mutex>, false>
       >,
+      // TODO: add is_iterator and is_input_iterator tests
       // pdmath::is_legacy_iterator
       ::testing::Types<
         is_legacy_iterator_test<std::vector<int>::iterator, true>,
@@ -568,6 +810,59 @@ TYPED_TEST_SUITE(
         is_legacy_iterator_test<const void*, false>,
         is_legacy_iterator_test<pdmath::basic_fibonacci_generator, true>,
         is_legacy_iterator_test<pdmath::fibonacci_generator, true>
+      >,
+      // TODO: add iter_reference, range_reference tests here
+      // pdmath::iter_value
+      ::testing::Types<
+        iter_value_test<std::vector<int>::iterator, int>,
+        iter_value_test<const double*, double>,
+        iter_value_test<
+          pdmath::basic_fibonacci_generator,
+          std::uint_fast64_t
+        >,
+        iter_value_test<
+          pdmath::fibonacci_generator,
+          std::uint_fast64_t
+        >,
+        // test against expected incorrect types too
+        iter_value_test<const double*, pdmath::always_false<int>>,
+        iter_value_test<
+          std::deque<unsigned>::iterator,
+          pdmath::always_false<double>
+        >,
+        // test against types that fail SFINAE
+        iter_value_test<pdmath::always_false<int>>,
+        iter_value_test<pdmath::always_false<const void*>>,
+        iter_value_test<pdmath::always_false<std::monostate>>
+      >,
+      // TODO: add range_value tests here
+      // pdmath::is_equality_comparable_with_test
+      ::testing::Types<
+        is_equality_comparable_with_test<int, double, true>,
+        is_equality_comparable_with_test<int, std::string, false>,
+        is_equality_comparable_with_test<std::mutex, int, false>,
+        is_equality_comparable_with_test<std::string, const std::string&, true>,
+        is_equality_comparable_with_test<float, double, true>,
+        is_equality_comparable_with_test<void*, void*, true>,
+        is_equality_comparable_with_test<char, std::variant<int, double>, false>
+      >,
+      // pdmath::is_equality_comparable_test
+      is_equality_comparable_test_types_template<is_equality_comparable_test>,
+      // pdmath::is_inequality_comparable_test
+      is_equality_comparable_test_types_template<is_inequality_comparable_test>,
+      // pdmath::is_legacy_input_iterator
+      ::testing::Types<
+        is_legacy_input_iterator_test<std::vector<int>::iterator, true>,
+        is_legacy_input_iterator_test<std::deque<unsigned>::iterator, true>,
+        is_legacy_input_iterator_test<std::vector<int>::const_iterator, true>,
+        // primitive types don't have members but qualify as input iterators
+        is_legacy_input_iterator_test<const char*, false>,
+        is_legacy_input_iterator_test<const void*, false>,
+        is_legacy_input_iterator_test<int, false>,
+        is_legacy_input_iterator_test<std::string::iterator, true>,
+        is_legacy_input_iterator_test<std::string, false>,
+        is_legacy_input_iterator_test<pdmath::basic_fibonacci_generator, false>,
+        is_legacy_input_iterator_test<pdmath::fibonacci_generator, true>
       >
     >
   )
@@ -581,43 +876,6 @@ TYPED_TEST(TypeTraitsTest, Test)
   (*this)();
 }
 
-// note: reused by IsInequalityComparableTest
-using IsEqualityComparableTestTypes = ::testing::Types<
-  pdmath::testing::type_value_pair<std::vector<double>::iterator, true>,
-  pdmath::testing::type_value_pair<int, true>,
-  pdmath::testing::type_value_pair<const char*, true>,
-  pdmath::testing::type_value_pair<const void*, true>,
-  // LegacyIterator doesn't have to be equality comparable
-  pdmath::testing::type_value_pair<pdmath::basic_fibonacci_generator, false>,
-  // LegacyInputIterator requires equality comparable
-  pdmath::testing::type_value_pair<pdmath::fibonacci_generator, true>,
-  pdmath::testing::type_value_pair<std::mutex, false>
->;
-// define is_equality_comparable tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsEqualityComparableTest,
-  pdmath::is_equality_comparable,
-  IsEqualityComparableTestTypes
-);
-
-/**
- * Helper traits to apply `is_equality_comparable_with<T, U>` to a type pair.
- *
- * @tparam T type
- */
-template <typename T>
-struct is_equality_comparable_with {};
-
-/**
- * Partial specialization for the `type_pack<T, U>`.
- *
- * @tparam T First type
- * @tparam U Second type
- */
-template <typename T, typename U>
-struct is_equality_comparable_with<pdmath::testing::type_pack<T, U>>
-  : pdmath::is_equality_comparable_with<T, U> {};
-
 /**
  * Template type alias for a `type_value_pair<type_pack<T, U>, bool>`.
  *
@@ -629,54 +887,6 @@ template <typename T, typename U, bool B>
 using type_pair_case = pdmath::testing::type_value_pair<
   pdmath::testing::type_pack<T, U>, B
 >;
-
-// define is_equality_comparable_with tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsEqualityComparableWithTest,
-  is_equality_comparable_with,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      type_pair_case<int, double, true>,
-      type_pair_case<int, std::string, false>,
-      type_pair_case<std::mutex, int, false>,
-      type_pair_case<std::string, const std::string&, true>,
-      type_pair_case<float, double, true>,
-      type_pair_case<void*, void*, true>,
-      type_pair_case<char, std::variant<int, double>, false>
-    >
-  )
-);
-
-// define is_inequality_comparable tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsInequalityComparableTest,
-  pdmath::is_inequality_comparable,
-  // note: also used by IsEqualityComparableTest
-  IsEqualityComparableTestTypes
-);
-
-// define iter_value tests
-PDMATH_TYPE_TRAITS_TEST(
-  IterValueTest,
-  pdmath::iter_value,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_pair_wrapper<std::vector<int>::iterator, int>,
-      pdmath::testing::type_pair_wrapper<const double*, double>,
-      pdmath::testing::type_pair_wrapper<
-        pdmath::basic_fibonacci_generator, std::uint_fast64_t
-      >,
-      pdmath::testing::type_pair_wrapper<
-        pdmath::fibonacci_generator, std::uint_fast64_t
-      >,
-      // test against expected incorrect types too
-      pdmath::testing::type_pair_wrapper<const double*, pdmath::always_false<int>>,
-      pdmath::testing::type_pair_wrapper<
-        std::deque<unsigned>::iterator, pdmath::always_false<double>
-      >
-    >
-  )
-);
 
 // define iter_reference test
 PDMATH_TYPE_TRAITS_TEST(
@@ -731,27 +941,6 @@ PDMATH_TYPE_TRAITS_TEST(
       pdmath::testing::type_pair_wrapper<std::array<unsigned, 10>, unsigned&>,
       pdmath::testing::type_pair_wrapper<const std::array<int, 8>, const int&>,
       pdmath::testing::type_pair_wrapper<const std::vector<int>, const int&>
-    >
-  )
-);
-
-// define is_legacy_input_iterator tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsLegacyInputIteratorTest,
-  pdmath::is_legacy_input_iterator,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<std::vector<int>::iterator, true>,
-      pdmath::testing::type_value_pair<std::deque<unsigned>::iterator, true>,
-      pdmath::testing::type_value_pair<std::vector<int>::const_iterator, true>,
-      // primitive types don't have members but they qualify as input iterators
-      pdmath::testing::type_value_pair<const char*, false>,
-      pdmath::testing::type_value_pair<const void*, false>,
-      pdmath::testing::type_value_pair<int, false>,
-      pdmath::testing::type_value_pair<std::string::iterator, true>,
-      pdmath::testing::type_value_pair<std::string, false>,
-      pdmath::testing::type_value_pair<pdmath::basic_fibonacci_generator, false>,
-      pdmath::testing::type_value_pair<pdmath::fibonacci_generator, true>
     >
   )
 );
