@@ -269,6 +269,73 @@ PDMATH_TYPE_TRAITS_TEST(
   )
 );
 
+// define is_movable tests
+PDMATH_TYPE_TRAITS_TEST(
+  IsMovableTest,
+  pdmath::is_movable,
+  PDMATH_IDENTITY(
+    ::testing::Types<
+      pdmath::testing::type_value_pair<int, true>,
+      pdmath::testing::type_value_pair<std::string, true>,
+      // void is not movable
+      pdmath::testing::type_value_pair<void, false>,
+      // references are not directly movable (referred type is movable)
+      pdmath::testing::type_value_pair<int&, false>,
+      // function pointers are movable
+      pdmath::testing::type_value_pair<void(*)(int), true>,
+      // function type is not movable
+      pdmath::testing::type_value_pair<int(double), false>
+    >
+  )
+);
+
+// define is_copyable tests
+PDMATH_TYPE_TRAITS_TEST(
+  IsCopyableTest,
+  pdmath::is_copyable,
+  PDMATH_IDENTITY(
+    ::testing::Types<
+      pdmath::testing::type_value_pair<int, true>,
+      pdmath::testing::type_value_pair<void*, true>,
+      pdmath::testing::type_value_pair<std::string, true>,
+      pdmath::testing::type_value_pair<void(*)(), true>,
+      pdmath::testing::type_value_pair<std::unique_ptr<int>, false>,
+      pdmath::testing::type_value_pair<std::mutex, false>
+    >
+  )
+);
+
+// define is_default_initializable tests
+PDMATH_TYPE_TRAITS_TEST(
+  IsDefaultInitializableTest,
+  pdmath::is_default_initializable,
+  PDMATH_IDENTITY(
+    ::testing::Types<
+      pdmath::testing::type_value_pair<int, true>,
+      pdmath::testing::type_value_pair<std::string, true>,
+      pdmath::testing::type_value_pair<std::monostate, true>,
+      pdmath::testing::type_value_pair<std::lock_guard<std::mutex>, false>
+    >
+  )
+);
+
+// define is_semiregular tests
+PDMATH_TYPE_TRAITS_TEST(
+  IsSemiregularTest,
+  pdmath::is_semiregular,
+  PDMATH_IDENTITY(
+    ::testing::Types<
+      pdmath::testing::type_value_pair<std::monostate, true>,
+      pdmath::testing::type_value_pair<std::string, true>,
+      pdmath::testing::type_value_pair<std::mutex, false>,
+      pdmath::testing::type_value_pair<std::unique_ptr<int>, false>,
+      pdmath::testing::type_value_pair<std::lock_guard<std::mutex>, false>
+    >
+  )
+);
+
+// TODO: add is_iterator and is_input_iterator tests
+
 // define is_legacy_iterator tests
 PDMATH_TYPE_TRAITS_TEST(
   IsLegacyIteratorTest,

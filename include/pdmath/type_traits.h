@@ -365,6 +365,170 @@ template <typename T>
 constexpr bool is_weakly_incrementable_v = is_weakly_incrementable<T>::value;
 
 /**
+ * Traits type for a movable type.
+ *
+ * This satisfies the C++20 `std::movable` concept by checking that a type is
+ * move constructible, move assignable, and has swappable lvalues.
+ *
+ * @tparam T type
+ */
+template <typename T, typename = void>
+struct is_movable : std::false_type {};
+
+/**
+ * True specialization for a movable type.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_movable<
+  T,
+  std::enable_if_t<
+    std::is_object_v<T> &&
+    std::is_move_constructible_v<T> &&
+    std::is_move_assignable_v<T> &&
+    std::is_swappable_v<T>
+  > > : std::true_type {};
+
+/**
+ * Indicate that a type is movable.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_movable_v = is_movable<T>::value;
+
+/**
+ * Traits type for a copyable type.
+ *
+ * This satisfies the C++20 `std::copyable` concept by checking that a type is
+ * copy constructible, movable, and copy assignable.
+ *
+ * @tparam T type
+ */
+template <typename T, typename = void>
+struct is_copyable : std::false_type {};
+
+/**
+ * True specialization for a copyable type.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_copyable<
+  T,
+  std::enable_if_t<
+    std::is_copy_constructible_v<T> &&
+    is_movable_v<T> &&
+    std::is_copy_assignable_v<T>
+  > > : std::true_type {};
+
+/**
+ * Indicate that a type is copyable.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_copyable_v = is_copyable<T>::value;
+
+/**
+ * Trauts type for a default-initializable type.
+ *
+ * This satisfies the C++20 `std::default_initializable` concept by ensuring
+ * that for type `T`, `T()`, `T{}`, and `T v` all compile and are well-formed.
+ *
+ * @note `int` is considered default-initializable as `int x` compiles despite
+ *  the actual value of `x` being undefined since it was never initialized.
+ *
+ * @tparam T type
+ */
+template <typename T, typename = void, typename = void, typename = void>
+struct is_default_initializable : std::false_type {};
+
+/**
+ * True specialization for a default-initializable type.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_default_initializable<
+  T,
+  std::enable_if_t<std::is_default_constructible_v<T>>,
+  std::void_t<decltype(T{})>,
+  std::void_t<decltype(new T)>
+> : std::true_type {};
+
+/**
+ * Indicate that a type is default initializable.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_default_initializable_v = is_default_initializable<T>::value;
+
+/**
+ * Traits type for a C++20 semiregular type.
+ *
+ * This satsifies `std::semiregular`, i.e. copyable and default-initializable.
+ *
+ * @tparam T type
+ */
+template <typename T, typename = void>
+struct is_semiregular : std::false_type {};
+
+/**
+ * True specialization for a semiregular type.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_semiregular<
+  T,
+  std::enable_if_t<is_copyable_v<T> && is_default_initializable_v<T>>
+> : std::true_type {};
+
+/**
+ * Indicate that a type is semiregular.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_semiregular_v = is_semiregular<T>::value;
+
+/**
+ * Traits type for a C++20-like iterator.
+ *
+ * This satisfies the `std::input_or_output_iterator` concept but is a bit more
+ * like `std::input_iterator` since it implies the iterator is readable.
+ *
+ * @tparam T type
+ */
+template <typename T, typename = void>
+struct is_iterator : std::false_type {};
+
+/**
+ * True specialization for a type similar to `std::input_or_output_iterator`.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_iterator<
+  T,
+  std::enable_if_t<
+    is_movable_v<T> &&
+    is_indirectly_readable_v<T> &&
+    is_weakly_incrementable_v<T>
+  > > : std::true_type {};
+
+/**
+ * Indicate that a type is similar to a C++20 `std::input_or_output_iterator`.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_iterator_v = is_iterator<T>::value;
+
+/**
  * Traits type for a *LegacyIterator*.
  *
  * This partially satisfies the *LegacyIterator* named requirements. The main
@@ -622,6 +786,24 @@ struct is_inequality_comparable<
  */
 template <typename T>
 constexpr bool is_inequality_comparable_v = is_inequality_comparable<T>::value;
+
+/**
+ * Traits type for a C++20-like input iterator.
+ *
+ * This partially satisfies the `std::input_iterator` concept.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_input_iterator : is_iterator<T> {};
+
+/**
+ * Indicate that a type is similar to a C++20 `std::input_iterator`.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_input_iterator_v = is_input_iterator<T>::value;
 
 /**
  * Traits type for a *LegacyInputIterator*.
