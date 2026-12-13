@@ -34,6 +34,41 @@
 namespace {
 
 /**
+ * Type traits test.
+ *
+ * This should be partially specialized as appropriate. Each specialization
+ * should implement `void operator()() const` to run the actual test case.
+ *
+ * @tparam T Input type
+ */
+template <typename T>
+class TypeTraitsTest : public ::testing::Test {};
+
+/**
+ * `pdmath::is_size_constructible` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_size_constructible_test {};
+
+/**
+ * Partial specialization for `pdmath::is_size_constructible` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_size_constructible_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_size_constructible_v<T>);
+  }
+};
+
+/**
  * Simple user-defined type constructible via a `size_t`.
  */
 class size_constructible_1 {
@@ -53,31 +88,51 @@ public:
   constexpr size_constructible_2(int) noexcept {}
 };
 
-// note: test types need to be defined via types alias as conditional
-// compilation directives cannot not be used in the middle of macros
-using SizeConstructibleTestTypes = ::testing::Types<
-  pdmath::testing::type_value_pair<pdmath::vector_d, true>,
+// note: test types need to be defined via type alias as conditional
+// compilation directives cannot be used in the middle of macros (UB)
+using is_size_constructible_test_types = ::testing::Types<
+  is_size_constructible_test<pdmath::vector_d, true>,
 #if PDMATH_HAS_BOOST
-  pdmath::testing::type_value_pair<pdmath::boost_vector_f, true>,
+  is_size_constructible_test<pdmath::boost_vector_f, true>,
 #endif  // PDMATH_HAS_BOOST
-  pdmath::testing::type_value_pair<Eigen::VectorXd, true>,
-  pdmath::testing::type_value_pair<std::list<double>, true>,
+#if PDMATH_HAS_EIGEN3
+  is_size_constructible_test<Eigen::VectorXd, true>,
+#endif  // PDMATH_HAS_EIGEN3
+  is_size_constructible_test<std::list<double>, true>,
 #if PDMATH_HAS_BOOST
-  pdmath::testing::type_value_pair<pdmath::boost_matrix_d, false>,
+  is_size_constructible_test<pdmath::boost_matrix_d, false>,
 #endif  // PDMATH_HAS_BOOST
-  pdmath::testing::type_value_pair<pdmath::array_pair_d, false>,
-  pdmath::testing::type_value_pair<std::string, false>,
-  pdmath::testing::type_value_pair<std::mutex, false>,
-  pdmath::testing::type_value_pair<std::deque<double>, true>,
-  pdmath::testing::type_value_pair<size_constructible_1, true>,
-  pdmath::testing::type_value_pair<size_constructible_2, true>
+  is_size_constructible_test<pdmath::array_pair_d, false>,
+  is_size_constructible_test<std::string, false>,
+  is_size_constructible_test<std::mutex, false>,
+  is_size_constructible_test<std::deque<double>, true>,
+  is_size_constructible_test<size_constructible_1, true>,
+  is_size_constructible_test<size_constructible_2, true>
 >;
-// define is_size_constructible tests
-PDMATH_TYPE_TRAITS_TEST(
-  SizeConstructibleTest,
-  pdmath::is_size_constructible,
-  SizeConstructibleTestTypes
-);
+
+/**
+ * `pdmath::has_operator_string` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct has_operator_string_test {};
+
+/**
+ * Partial specialization for `pdmath::has_operator_string` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<has_operator_string_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::has_operator_string_v<T>);
+  }
+};
 
 /**
  * Template class castable to a `std::string` giving its mangled `typeid` name.
@@ -111,25 +166,43 @@ public:
  */
 struct not_string_convertible {};
 
-// note: test types need to be defined via types alias as conditional
-// compilation directives cannot not be used in the middle of macros
-using HasOperatorStringTestTypes = ::testing::Types<
-  pdmath::testing::type_value_pair<printable<pdmath::array_pair_f>, true>,
-  pdmath::testing::type_value_pair<implicit_hello, true>,
-  pdmath::testing::type_value_pair<explicit_hello, true>,
+/**
+ * `pdmath::is_ostreamable` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_ostreamable_test {};
+
+/**
+ * Partial specialization for `pdmath::is_ostreamable` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_ostreamable_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_ostreamable_v<T>);
+  }
+};
+
+// note: test types need to be defined via type alias as conditional
+// compilation directives cannot be used in the middle of macros (UB)
+using has_operator_string_test_types = ::testing::Types<
+  has_operator_string_test<printable<pdmath::array_pair_f>, true>,
+  has_operator_string_test<implicit_hello, true>,
+  has_operator_string_test<explicit_hello, true>,
 #if PDMATH_HAS_BOOST
-  pdmath::testing::type_value_pair<pdmath::boost_vector_d, false>,
+  has_operator_string_test<pdmath::boost_vector_d, false>,
 #endif  // PDMATH_HAS_BOOST
-  pdmath::testing::type_value_pair<std::list<int>, false>,
-  pdmath::testing::type_value_pair<std::mutex, false>,
-  pdmath::testing::type_value_pair<not_string_convertible, false>
+  has_operator_string_test<std::list<int>, false>,
+  has_operator_string_test<std::mutex, false>,
+  has_operator_string_test<not_string_convertible, false>
 >;
-// define has_operator_string tests
-PDMATH_TYPE_TRAITS_TEST(
-  HasOperatorStringTest,
-  pdmath::has_operator_string,
-  HasOperatorStringTestTypes
-);
 
 /**
  * User-defined type with `operator<<`.
@@ -150,21 +223,29 @@ PDMATH_MSVC_WARNINGS_POP()
  */
 struct not_streamable {};
 
-// define is_ostreamable tsets
-PDMATH_TYPE_TRAITS_TEST(
-  IsOstreamableTest,
-  pdmath::is_ostreamable,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<std::string, true>,
-      pdmath::testing::type_value_pair<int, true>,
-      pdmath::testing::type_value_pair<void*, true>,
-      pdmath::testing::type_value_pair<streamable, true>,
-      pdmath::testing::type_value_pair<not_streamable, false>,
-      pdmath::testing::type_value_pair<double, true>
-    >
-  )
-);
+/**
+ * `pdmath::is_range` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_range_test {};
+
+/**
+ * Partial specialization for `pdmath::is_range` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_range_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_range_v<T>);
+  }
+};
 
 /**
  * Vector wrapper class representing a range.
@@ -183,41 +264,55 @@ private:
   std::vector<T> values_;
 };
 
-// define is_range tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsRangeTest,
-  pdmath::is_range,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<std::string, true>,
-      pdmath::testing::type_value_pair<int, false>,
-      pdmath::testing::type_value_pair<std::deque<int>, true>,
-      pdmath::testing::type_value_pair<std::vector<double>, true>,
-      pdmath::testing::type_value_pair<std::monostate, false>,
-      pdmath::testing::type_value_pair<std::list<unsigned>, true>,
-      pdmath::testing::type_value_pair<vec_wrapper<int>, true>
-    >
-  )
-);
+/**
+ * `pdmath::is_indirectly_readable` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_indirectly_readable_test {};
 
-// define is_indirectly_readable tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsIndirectlyReadableTest,
-  pdmath::is_indirectly_readable,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<const char*, true>,
-      pdmath::testing::type_value_pair<const char&, false>,
-      pdmath::testing::type_value_pair<void*, false>,
-      pdmath::testing::type_value_pair<int, false>,
-      pdmath::testing::type_value_pair<std::unique_ptr<std::vector<double>>, true>,
-      pdmath::testing::type_value_pair<std::shared_ptr<std::string>, true>,
-      pdmath::testing::type_value_pair<std::string, false>,
-      pdmath::testing::type_value_pair<std::vector<int>::iterator, true>,
-      pdmath::testing::type_value_pair<std::string::iterator, true>
-    >
-  )
-);
+/**
+ * Partial specialization for `pdmath::is_indirectly_readable` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_indirectly_readable_test<T, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_indirectly_readable_v<T>);
+  }
+};
+
+/**
+ * `pdmath::is_weakly_incrementable` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_weakly_incrementable_test {};
+
+/**
+ * Partial specialization for `pdmath::is_weakly_incrementable` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_weakly_incrementable_test<T, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_weakly_incrementable_v<T>);
+  }
+};
 
 /**
  * Type that is pre-incrementable.
@@ -244,80 +339,179 @@ public:
   auto operator++(int) noexcept { return *this; }
 };
 
-// define is_weakly_incrementable tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsWeaklyIncrementableTestTypes,
-  pdmath::is_weakly_incrementable,
+/**
+ * `pdmath::is_movable` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_movable_test {};
+
+/**
+ * Partial specialization for `pdmath::is_movable` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_movable_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_movable_v<T>);
+  }
+};
+
+/**
+ * `pdmath::is_copyable` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_copyable_test {};
+
+/**
+ * Partial specialization for `pdmath::is_copyable` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_copyable_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_copyable_v<T>);
+  }
+};
+
+/**
+ * `pdmath::is_default_initializable` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_default_initializable_test {};
+
+/**
+ * Partial specialization for `pdmath::is_default_initializable` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_default_initializable_test<T, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_default_initializable_v<T>);
+  }
+};
+
+// TODO: add more partial specializations and support code for TypeTraitsTest
+
+// TypeTraitsTest input types
+TYPED_TEST_SUITE(
+  TypeTraitsTest,
   PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<int, true>,
-      pdmath::testing::type_value_pair<double, true>,
-      pdmath::testing::type_value_pair<std::vector<int>::iterator, true>,
-      pdmath::testing::type_value_pair<std::string::iterator, true>,
-      pdmath::testing::type_value_pair<void, false>,
-      pdmath::testing::type_value_pair<std::string, false>,
-      pdmath::testing::type_value_pair<const char*, true>,
-      // object type incomplete + does not admit operator++ or operator++(int)
-      pdmath::testing::type_value_pair<const void*, false>,
-      // not post-incrementable
-      pdmath::testing::type_value_pair<pre_incrementable, false>,
-      // not pre-incrementable
-      pdmath::testing::type_value_pair<post_incrementable, false>,
-      // pre- and post-incrementable
-      pdmath::testing::type_value_pair<incrementable, true>
+    pdmath::testing::merge_test_types_t<
+      // pdmath::is_size_constructible
+      is_size_constructible_test_types,
+      // pdmath::has_operator_string
+      has_operator_string_test_types,
+      // pdmath::is_ostreamable
+      ::testing::Types<
+        is_ostreamable_test<std::string, true>,
+        is_ostreamable_test<int, true>,
+        is_ostreamable_test<void*, true>,
+        is_ostreamable_test<streamable, true>,
+        is_ostreamable_test<not_streamable, false>,
+        is_ostreamable_test<double, true>
+      >,
+      // pdmath::is_range
+      ::testing::Types<
+        is_range_test<std::string, true>,
+        is_range_test<int, false>,
+        is_range_test<std::deque<int>, true>,
+        is_range_test<std::vector<double>, true>,
+        is_range_test<std::monostate, false>,
+        is_range_test<std::list<unsigned>, true>,
+        is_range_test<vec_wrapper<int>, true>
+      >,
+      // pdmath::is_indirectly_readable
+      ::testing::Types<
+        is_indirectly_readable_test<const char*, true>,
+        is_indirectly_readable_test<const char&, false>,
+        is_indirectly_readable_test<void*, false>,
+        is_indirectly_readable_test<int, false>,
+        is_indirectly_readable_test<std::unique_ptr<std::vector<double>>, true>,
+        is_indirectly_readable_test<std::shared_ptr<std::string>, true>,
+        is_indirectly_readable_test<std::string, false>,
+        is_indirectly_readable_test<std::vector<int>::iterator, true>,
+        is_indirectly_readable_test<std::string::iterator, true>
+      >,
+      // pdmath::is_weakly_incrementable
+      ::testing::Types<
+        is_weakly_incrementable_test<int, true>,
+        is_weakly_incrementable_test<double, true>,
+        is_weakly_incrementable_test<std::vector<int>::iterator, true>,
+        is_weakly_incrementable_test<std::string::iterator, true>,
+        is_weakly_incrementable_test<void, false>,
+        is_weakly_incrementable_test<std::string, false>,
+        is_weakly_incrementable_test<const char*, true>,
+        // object type incomplete + does not admit operator++ or operator++(int)
+        is_weakly_incrementable_test<const void*, false>,
+        // not post-incrementable
+        is_weakly_incrementable_test<pre_incrementable, false>,
+        // not pre-incrementable
+        is_weakly_incrementable_test<post_incrementable, false>,
+        // pre- and post-incrementable
+        is_weakly_incrementable_test<incrementable, true>
+      >,
+      // pdmath::is_movable
+      ::testing::Types<
+        is_movable_test<int, true>,
+        is_movable_test<std::string, true>,
+        // void is not movable
+        is_movable_test<void, false>,
+        // references are not directly movable (referred type is movable)
+        is_movable_test<int&, false>,
+        // function pointers are movable
+        is_movable_test<void(*)(int), true>,
+        // function type is not movable
+        is_movable_test<int(double), false>
+      >,
+      // pdmath::is_copyable
+      ::testing::Types<
+        is_copyable_test<int, true>,
+        is_copyable_test<void*, true>,
+        is_copyable_test<std::string, true>,
+        is_copyable_test<void(*)(), true>,
+        is_copyable_test<std::unique_ptr<int>, false>,
+        is_copyable_test<std::mutex, false>
+      >,
+      // pdmath::is_default_initializable
+      ::testing::Types<
+        is_default_initializable_test<int, true>,
+        is_default_initializable_test<std::string, true>,
+        is_default_initializable_test<std::monostate, true>,
+        is_default_initializable_test<std::lock_guard<std::mutex>, false>
+      >
     >
   )
 );
 
-// define is_movable tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsMovableTest,
-  pdmath::is_movable,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<int, true>,
-      pdmath::testing::type_value_pair<std::string, true>,
-      // void is not movable
-      pdmath::testing::type_value_pair<void, false>,
-      // references are not directly movable (referred type is movable)
-      pdmath::testing::type_value_pair<int&, false>,
-      // function pointers are movable
-      pdmath::testing::type_value_pair<void(*)(int), true>,
-      // function type is not movable
-      pdmath::testing::type_value_pair<int(double), false>
-    >
-  )
-);
-
-// define is_copyable tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsCopyableTest,
-  pdmath::is_copyable,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<int, true>,
-      pdmath::testing::type_value_pair<void*, true>,
-      pdmath::testing::type_value_pair<std::string, true>,
-      pdmath::testing::type_value_pair<void(*)(), true>,
-      pdmath::testing::type_value_pair<std::unique_ptr<int>, false>,
-      pdmath::testing::type_value_pair<std::mutex, false>
-    >
-  )
-);
-
-// define is_default_initializable tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsDefaultInitializableTest,
-  pdmath::is_default_initializable,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<int, true>,
-      pdmath::testing::type_value_pair<std::string, true>,
-      pdmath::testing::type_value_pair<std::monostate, true>,
-      pdmath::testing::type_value_pair<std::lock_guard<std::mutex>, false>
-    >
-  )
-);
+/**
+ * Evaluate the type traits test.
+ */
+TYPED_TEST(TypeTraitsTest, Test)
+{
+  (*this)();
+}
 
 // define is_semiregular tests
 PDMATH_TYPE_TRAITS_TEST(
