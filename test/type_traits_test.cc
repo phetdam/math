@@ -412,6 +412,56 @@ protected:
   }
 };
 
+/**
+ * `pdmath::is_semiregular` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_semiregular_test {};
+
+/**
+ * Partial specialization for `pdmath::is_semiregular` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_semiregular_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_semiregular_v<T>);
+  }
+};
+
+// TODO: add is_iterator and is_input_iterator tests
+
+/**
+ * `pdmath::is_legacy_iterator` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_legacy_iterator_test {};
+
+/**
+ * Partial specialization for `pdmath::is_legacy_iterator` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_legacy_iterator_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_legacy_iterator_v<T>);
+  }
+};
+
 // TODO: add more partial specializations and support code for TypeTraitsTest
 
 // TypeTraitsTest input types
@@ -500,6 +550,24 @@ TYPED_TEST_SUITE(
         is_default_initializable_test<std::string, true>,
         is_default_initializable_test<std::monostate, true>,
         is_default_initializable_test<std::lock_guard<std::mutex>, false>
+      >,
+      // pdmath::is_semiregular
+      ::testing::Types<
+        is_semiregular_test<std::monostate, true>,
+        is_semiregular_test<std::string, true>,
+        is_semiregular_test<std::mutex, false>,
+        is_semiregular_test<std::unique_ptr<int>, false>,
+        is_semiregular_test<std::lock_guard<std::mutex>, false>
+      >,
+      // pdmath::is_legacy_iterator
+      ::testing::Types<
+        is_legacy_iterator_test<std::vector<int>::iterator, true>,
+        is_legacy_iterator_test<std::string::iterator, true>,
+        is_legacy_iterator_test<const char*, true>,
+        // cannot dereference with incomplete type
+        is_legacy_iterator_test<const void*, false>,
+        is_legacy_iterator_test<pdmath::basic_fibonacci_generator, true>,
+        is_legacy_iterator_test<pdmath::fibonacci_generator, true>
       >
     >
   )
@@ -512,40 +580,6 @@ TYPED_TEST(TypeTraitsTest, Test)
 {
   (*this)();
 }
-
-// define is_semiregular tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsSemiregularTest,
-  pdmath::is_semiregular,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<std::monostate, true>,
-      pdmath::testing::type_value_pair<std::string, true>,
-      pdmath::testing::type_value_pair<std::mutex, false>,
-      pdmath::testing::type_value_pair<std::unique_ptr<int>, false>,
-      pdmath::testing::type_value_pair<std::lock_guard<std::mutex>, false>
-    >
-  )
-);
-
-// TODO: add is_iterator and is_input_iterator tests
-
-// define is_legacy_iterator tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsLegacyIteratorTest,
-  pdmath::is_legacy_iterator,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<std::vector<int>::iterator, true>,
-      pdmath::testing::type_value_pair<std::string::iterator, true>,
-      pdmath::testing::type_value_pair<const char*, true>,
-      // cannot dereference with incomplete type
-      pdmath::testing::type_value_pair<const void*, false>,
-      pdmath::testing::type_value_pair<pdmath::basic_fibonacci_generator, true>,
-      pdmath::testing::type_value_pair<pdmath::fibonacci_generator, true>
-    >
-  )
-);
 
 // note: reused by IsInequalityComparableTest
 using IsEqualityComparableTestTypes = ::testing::Types<
