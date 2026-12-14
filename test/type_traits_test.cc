@@ -462,6 +462,137 @@ protected:
   }
 };
 
+/**
+ * Test input type template for type substitution tests.
+ *
+ * This supports common type substitution tests for template type aliases:
+ *
+ * 1. Checking that `S<T>` is equal to `U`
+ * 2. Checking that `S<T>` is not equal to `U`
+ * 3. Checking that `S<T>` type substitution fails
+ *
+ * For 2. use `pdmath::always_false<U>` instead of `U` directly and for 3. use
+ * `pdmath::always_false<T>` instead of `T` directly and omit `U`.
+ *
+ * @tparam S Traits type or template type alias
+ * @tparam T Input type
+ * @tparam U Expected type
+ */
+template <template <typename...> typename S, typename T, typename U = void>
+struct type_substitution_test {};
+
+/**
+ * Main partial specialization for type substitution tests.
+ *
+ * @tparam S Traits type or template type alias
+ * @tparam T Input type
+ * @tparam U Expected type
+ */
+template <template <typename...> typename S, typename T, typename U>
+class TypeTraitsTest<type_substitution_test<S, T, U>> : public ::testing::Test {
+protected:
+  /**
+   * Test function dispatcher template.
+   *
+   * For SFINAE to work we have to delay the instantiation and so cannot
+   * directly use `S<T>` which could fail during the instantiation of the
+   * `TypeTraitsTest<...>` itself and therefore cause a compile error.
+   *
+   * @tparam T_ Input type
+   * @tparam U_ Expected type
+   */
+  template <typename T_, typename U_, typename = void>
+  struct dispatcher {
+    void operator()() const
+    {
+      GTEST_FAIL() << "S<T_> SFINAE failure";
+    }
+  };
+
+  /**
+   * Partial specialization for well-formed test that `S<T>` is `U`.
+   *
+   * @tparam T_ Input type
+   * @tparam U_ Expected type
+   */
+  template <typename T_, typename U_>
+  struct dispatcher<T_, U_, std::void_t<S<T_>> > {
+    void operator()() const
+    {
+      EXPECT_TRUE((std::is_same_v<S<T_>, U_>));
+    }
+  };
+
+  /**
+   * Partial specialization for well-formed test that `S<T>` is *not* `U`.
+   *
+   * @tparam T_ Input type
+   * @tparam U_ Expected type
+   */
+  template <typename T_, typename U_>
+  struct dispatcher<T_, pdmath::always_false<U_>, std::void_t<S<T_>> > {
+    void operator()() const
+    {
+      EXPECT_FALSE((std::is_same_v<S<T_>, U_>));
+    }
+  };
+
+  /**
+   * Evaluate the type substitution test.
+   */
+  void operator()() const
+  {
+    dispatcher<T, U>{}();
+  }
+};
+
+/**
+ * Partial specialization for type substitution failure tests.
+ *
+ * @tparam S Traits type or template type alias
+ * @tparam T Input type
+ */
+template <template <typename...> typename S, typename T>
+class TypeTraitsTest<type_substitution_test<S, pdmath::always_false<T>, void>>
+  : public ::testing::Test {
+protected:
+  /**
+   * Test function dispatcher template.
+   *
+   * The default template indicates that type substitution failed.
+   *
+   * @tparam T_ Input type
+   */
+  template <typename T_, typename = void>
+  struct dispatcher {
+    void operator()() const
+    {
+      GTEST_SUCCEED();
+    }
+  };
+
+  /**
+   * Partial specialization for well-formed `S<T>`.
+   *
+   * @tparam T_ Input type
+   */
+  template <typename T_>
+  struct dispatcher<T_, std::void_t<S<T_>> > {
+    void operator()() const
+    {
+      GTEST_FAIL() << "S<T_> SFINAE succeeded";
+    }
+  };
+
+  /**
+   * Evaluate the type substitution failure test.
+   */
+  void operator()() const
+  {
+    dispatcher<T>{}();
+  }
+};
+
 // TODO: add iter_reference, range_reference tests
 
 /**
@@ -484,105 +615,8 @@ struct iter_value_test {};
  * @tparam U Expected type
  */
 template <typename T, typename U>
-class TypeTraitsTest<iter_value_test<T, U>> : public ::testing::Test {
-protected:
-  /**
-   * Test function dispatcher template.
-   *
-   * For SFINAE to work we have to delay the instantiation and so cannot
-   * directly use `pdmath::iter_value_t<T>` which will fail during the
-   * instantiation of the `TypeTraitsTest<...>` itself.
-   *
-   * @tparam T_ Input type
-   * @tparam U_ Expected type
-   */
-  template <typename T_, typename U_, typename = void>
-  struct dispatcher {
-    void operator()() const
-    {
-      GTEST_FAIL() << "pdmath::iter_value_t SFINAE failure";
-    }
-  };
-
-  /**
-   * Partial specialization for well-formed `pdmath::iter_value_t`.
-   *
-   * @tparam T_ Input type
-   * @tparam U_ Expected type
-   */
-  template <typename T_, typename U_>
-  struct dispatcher<T_, U_, std::void_t<pdmath::iter_value_t<T_>> > {
-    void operator()() const
-    {
-      EXPECT_TRUE((std::is_same_v<pdmath::iter_value_t<T_>, U_>));
-    }
-  };
-
-  /**
-   * Partial specialization for well-formed `pdmath::iter_value_t`.
-   *
-   * @tparam T_ Input type
-   * @tparam U_ Expected type
-   */
-  template <typename T_, typename U_>
-  struct dispatcher<
-    T_,
-    pdmath::always_false<U_>, std::void_t<pdmath::iter_value_t<T_>>
-  > {
-    void operator()() const
-    {
-      EXPECT_FALSE((std::is_same_v<pdmath::iter_value_t<T>, U_>));
-    }
-  };
-
-  void operator()() const
-  {
-    dispatcher<T, U>{}();
-  }
-};
-
-/**
- * Partial specialization for `pdmath::iter_value_t` SFINAE failure tests.
- *
- * @tparam T Input type
- */
-template <typename T>
-class TypeTraitsTest<iter_value_test<pdmath::always_false<T>, void>>
-  : public ::testing::Test {
-protected:
-  /**
-   * Test function dispatcher template.
-   *
-   * The default template indicates that SFINAE failed.
-   *
-   * @tparam T_ Input type
-   */
-  template <typename T_, typename = void>
-  struct dispatcher {
-    void operator()() const
-    {
-      GTEST_SUCCEED();
-    }
-  };
-
-  /**
-   * Partial specialization for well-formed `pdmath::iter_value_t`.
-   *
-   * @tparam T_ Input type
-   */
-  template <typename T_>
-  struct dispatcher<T_, std::void_t<pdmath::iter_value_t<T_>> > {
-    void operator()() const
-    {
-      GTEST_FAIL() << "pdmath::iter_value_t SFINAE succeeded";
-    }
-  };
-
-  void operator()() const
-  {
-    dispatcher<T>{}();
-  }
-};
+class TypeTraitsTest<iter_value_test<T, U>> : public TypeTraitsTest<
+  type_substitution_test<pdmath::iter_value_t, T, U> > {};
 
 // TODO: add range_value tests
 
