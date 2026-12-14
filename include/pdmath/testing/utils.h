@@ -370,18 +370,6 @@ protected:
 };
 
 /**
- * `TYPED_TEST` default implementation for `traits_test`.
- *
- * This wraps `TYPED_TEST` and removes the need to define the test body. The
- * test name used for `TYPED_TEST` is `TraitsValueTest`.
- *
- * @param fixture `traits_test` test fixture type name
- */
-#define PDMATH_TRAITS_TEST(fixture) \
-  /* static_assert used to enforce semicolon usage */ \
-  TYPED_TEST(fixture, TraitsValueTest) { (*this)(); } static_assert(true)
-
-/**
  * Define a `TYPED_TEST` for a traits type.
  *
  * This macro can be used to define a standard `traits_test<Traits, T>` derived
