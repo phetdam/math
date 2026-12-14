@@ -593,14 +593,52 @@ protected:
   }
 };
 
-// TODO: add iter_reference, range_reference tests
+/**
+ * `pdmath::iter_reference` test input type.
+ *
+ * `T` and `U` should be specified as with for `type_substitution_test<T, U>`.
+ *
+ * @tparam T Input type
+ * @tparam U Expected type
+ */
+template <typename T, typename U = void>
+struct iter_reference_test {};
+
+/**
+ * Partial specialization for `pdmath::iter_reference` tests.
+ *
+ * @tparam T Input type
+ * @tparam U Expected type
+ */
+template <typename T, typename U>
+class TypeTraitsTest<iter_reference_test<T, U>> : public TypeTraitsTest<
+  type_substitution_test<pdmath::iter_reference_t, T, U> > {};
+
+/**
+ * `pdmath::range_reference` test input type.
+ *
+ * `T` and `U` should be specified as with for `type_substitution_test<T, U>`.
+ *
+ * @tparam T Input type
+ * @tparam U Expected type
+ */
+template <typename T, typename U = void>
+struct range_reference_test {};
+
+/**
+ * Partial specialization for `pdmath::range_reference` tests.
+ *
+ * @tparam T Input type
+ * @tparam U Expected type
+ */
+template <typename T, typename U>
+class TypeTraitsTest<range_reference_test<T, U>> : public TypeTraitsTest<
+  type_substitution_test<pdmath::range_reference_t, T, U> > {};
 
 /**
  * `pdmath::iter_value` test input type.
  *
- * Use `pdmath::always_false<U>` to assert `pdmath::iter_value_t<T>` is not `U`.
- * Use `pdmath::always_false<T>` is passed with `U` as `void` (unspecified) to
- * explicitly test for SFINAE failure of `pdmath::iter_value_t` with `T`.
+ * `T` and `U` should be specified as with for `type_substitution_test<T, U>`.
  *
  * @tparam T Input type
  * @tparam U Expected type
@@ -618,7 +656,26 @@ template <typename T, typename U>
 class TypeTraitsTest<iter_value_test<T, U>> : public TypeTraitsTest<
   type_substitution_test<pdmath::iter_value_t, T, U> > {};
 
-// TODO: add range_value tests
+/**
+ * `pdmath::range_value` test input type.
+ *
+ * `T` and `U` should be specified as with for `type_substitution_test<T, U>`.
+ *
+ * @tparam T Input type
+ * @tparam U Expected type
+ */
+template <typename T, typename U = void>
+struct range_value_test {};
+
+/**
+ * Partial specialization for `pdmath::range_value` tests.
+ *
+ * @tparam T Input type
+ * @tparam U Expected type
+ */
+template <typename T, typename U>
+class TypeTraitsTest<range_value_test<T, U>> : public TypeTraitsTest<
+  type_substitution_test<pdmath::range_value_t, T, U> > {};
 
 /**
  * `pdmath::is_equality_comparable_with` test input type.
@@ -930,7 +987,30 @@ TYPED_TEST_SUITE(
         is_legacy_iterator_test<pdmath::basic_fibonacci_generator, true>,
         is_legacy_iterator_test<pdmath::fibonacci_generator, true>
       >,
-      // TODO: add iter_reference, range_reference tests here
+      // pdmath::iter_reference
+      ::testing::Types<
+        iter_reference_test<std::vector<int>::iterator, int&>,
+        // note: const-qualified as the operator*() is const
+        iter_reference_test<
+          pdmath::basic_fibonacci_generator,
+          const std::uint_fast64_t&
+        >,
+        // note: const-qualified as the operator*() is const
+        iter_reference_test<
+          pdmath::fibonacci_generator,
+          const std::uint_fast64_t&
+        >,
+        iter_reference_test<std::vector<int>::const_iterator, const int&>,
+        iter_reference_test<const double*, const double&>
+      >,
+      // pdmath::range_reference
+      ::testing::Types<
+        range_reference_test<std::vector<double>, double&>,
+        range_reference_test<const double[10], const double&>,
+        range_reference_test<std::array<unsigned, 10>, unsigned&>,
+        range_reference_test<const std::array<int, 8>, const int&>,
+        range_reference_test<const std::vector<int>, const int&>
+      >,
       // pdmath::iter_value
       ::testing::Types<
         iter_value_test<std::vector<int>::iterator, int>,
@@ -954,7 +1034,16 @@ TYPED_TEST_SUITE(
         iter_value_test<pdmath::always_false<const void*>>,
         iter_value_test<pdmath::always_false<std::monostate>>
       >,
-      // TODO: add range_value tests here
+      // pdmath::range_value
+      ::testing::Types<
+        range_value_test<std::vector<double>, double>,
+        range_value_test<vec_wrapper<int>, int>,
+        range_value_test<std::deque<unsigned>, unsigned>,
+        range_value_test<std::string, char>,
+        // test against expected incorrect types too
+        range_value_test<std::vector<int>, pdmath::always_false<std::string>>,
+        range_value_test<std::string, pdmath::always_false<int>>
+      >,
       // pdmath::is_equality_comparable_with_test
       ::testing::Types<
         is_equality_comparable_with_test<int, double, true>,
@@ -1055,74 +1144,5 @@ TYPED_TEST(TypeTraitsTest, Test)
 {
   (*this)();
 }
-
-/**
- * Template type alias for a `type_value_pair<type_pack<T, U>, bool>`.
- *
- * @tparam T First type
- * @tparam U Second type
- * @tparam B Boolean value
- */
-template <typename T, typename U, bool B>
-using type_pair_case = pdmath::testing::type_value_pair<
-  pdmath::testing::type_pack<T, U>, B
->;
-
-// define iter_reference test
-PDMATH_TYPE_TRAITS_TEST(
-  IterReferenceTest,
-  pdmath::iter_reference,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_pair_wrapper<std::vector<int>::iterator, int&>,
-      // note: const-qualified as the operator*() is const
-      pdmath::testing::type_pair_wrapper<
-        pdmath::basic_fibonacci_generator, const std::uint_fast64_t&
-      >,
-      // note: const-qualified as the operator*() is const
-      pdmath::testing::type_pair_wrapper<
-        pdmath::fibonacci_generator, const std::uint_fast64_t&
-      >,
-      pdmath::testing::type_pair_wrapper<
-        std::vector<int>::const_iterator, const int&
-      >,
-      pdmath::testing::type_pair_wrapper<const double*, const double&>
-    >
-  )
-);
-
-// define range_value tests
-PDMATH_TYPE_TRAITS_TEST(
-  RangeValueTest,
-  pdmath::range_value,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_pair_wrapper<std::vector<double>, double>,
-      pdmath::testing::type_pair_wrapper<vec_wrapper<int>, int>,
-      pdmath::testing::type_pair_wrapper<std::deque<unsigned>, unsigned>,
-      pdmath::testing::type_pair_wrapper<std::string, char>,
-      // test against expected incorrect types too
-      pdmath::testing::type_pair_wrapper<
-        std::vector<int>, pdmath::always_false<std::string>
-      >,
-      pdmath::testing::type_pair_wrapper<std::string, pdmath::always_false<int>>
-    >
-  )
-);
-
-// define range_reference tests
-PDMATH_TYPE_TRAITS_TEST(
-  RangeReferenceTest,
-  pdmath::range_reference,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_pair_wrapper<std::vector<double>, double&>,
-      pdmath::testing::type_pair_wrapper<const double[10], const double&>,
-      pdmath::testing::type_pair_wrapper<std::array<unsigned, 10>, unsigned&>,
-      pdmath::testing::type_pair_wrapper<const std::array<int, 8>, const int&>,
-      pdmath::testing::type_pair_wrapper<const std::vector<int>, const int&>
-    >
-  )
-);
 
 }  // namespace
