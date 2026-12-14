@@ -526,7 +526,8 @@ protected:
    */
   template <typename T_, typename U_>
   struct dispatcher<
-    T_, pdmath::always_false<U_>, std::void_t<pdmath::iter_value_t<T_>>
+    T_,
+    pdmath::always_false<U_>, std::void_t<pdmath::iter_value_t<T_>>
   > {
     void operator()() const
     {
@@ -703,6 +704,90 @@ protected:
   }
 };
 
+/**
+ * `pdmath::is_addition_supported_with` test input type.
+ *
+ * @tparam T First type
+ * @tparam U Second type
+ * @tparam B Expected result
+ */
+template <typename T, typename U, bool B>
+struct is_addition_supported_with_test {};
+
+/**
+ * Partial specialization for `pdmath::is_addition_supported_with` tests.
+ *
+ * @tparam T First type
+ * @tparam U Second type
+ * @tparam B Expected result
+ */
+template <typename T, typename U, bool B>
+class TypeTraitsTest<is_addition_supported_with_test<T, U, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    // note: extra parentheses to traits helper is a single macro argument
+    EXPECT_EQ(B, (pdmath::is_addition_supported_with_v<T, U>));
+  }
+};
+
+/**
+ * `pdmath::is_subtraction_supported_with` test input type.
+ *
+ * @tparam T First type
+ * @tparam U Second type
+ * @tparam B Expected result
+ */
+template <typename T, typename U, bool B>
+struct is_subtraction_supported_with_test {};
+
+/**
+ * Partial specialization for `pdmath::is_subtraction_supported_with` tests.
+ *
+ * @tparam T First type
+ * @tparam U Second type
+ * @tparam B Expected result
+ */
+template <typename T, typename U, bool B>
+class TypeTraitsTest<is_subtraction_supported_with_test<T, U, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    // note: extra parentheses to traits helper is a single macro argument
+    EXPECT_EQ(B, (pdmath::is_subtraction_supported_with_v<T, U>));
+  }
+};
+
+/**
+ * `pdmath::is_complete` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_complete_test {};
+
+/**
+ * Partial specialization for `pdmath::is_complete` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_complete_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    // note: extra parentheses to traits helper is a single macro argument
+    EXPECT_EQ(B, (pdmath::is_complete_v<T>));
+  }
+};
+
+// incomplete type for is_complete tests
+class incomplete_type;
+
 // TODO: add more partial specializations and support code for TypeTraitsTest
 
 // TypeTraitsTest input types
@@ -863,6 +948,67 @@ TYPED_TEST_SUITE(
         is_legacy_input_iterator_test<std::string, false>,
         is_legacy_input_iterator_test<pdmath::basic_fibonacci_generator, false>,
         is_legacy_input_iterator_test<pdmath::fibonacci_generator, true>
+      >,
+      // pdmath::is_addition_supported_with
+      ::testing::Types<
+        is_addition_supported_with_test<int, double, true>,
+        is_addition_supported_with_test<double, int, true>,
+        is_addition_supported_with_test<std::string, std::string, true>,
+        is_addition_supported_with_test<int, std::string, false>,
+        is_addition_supported_with_test<void*, std::string, false>,
+        is_addition_supported_with_test<void*, unsigned, false>,
+        is_addition_supported_with_test<char, char, true>,
+        is_addition_supported_with_test<double*, std::size_t, true>,
+        is_addition_supported_with_test<std::size_t, double*, true>,
+        is_addition_supported_with_test<
+          std::vector<int>::iterator, unsigned, true
+        >,
+        is_addition_supported_with_test<
+          int, std::vector<int>::const_iterator, true
+        >,
+        is_addition_supported_with_test<pdmath::fibonacci_generator, int, false>,
+        is_addition_supported_with_test<std::set<unsigned>::iterator, int, false>
+      >,
+      // pdmath::is_subtraction_supported_with
+      ::testing::Types<
+        is_subtraction_supported_with_test<double, int, true>,
+        is_subtraction_supported_with_test<unsigned, unsigned, true>,
+        is_subtraction_supported_with_test<std::set<int>, double, false>,
+        is_subtraction_supported_with_test<void*, int, false>,
+        is_subtraction_supported_with_test<double*, std::size_t, true>,
+        is_subtraction_supported_with_test<
+          std::vector<int>::iterator, unsigned, true
+        >,
+        is_subtraction_supported_with_test<
+          unsigned, std::vector<int>::iterator, false
+        >
+      >,
+      // pdmath::is_complete
+      ::testing::Types<
+        is_complete_test<double, true>,
+        is_complete_test<int, true>,
+        is_complete_test<void, false>,
+        // pointer to incomplete type is complete (as it is a pointer)
+        is_complete_test<void*, true>,
+        is_complete_test<incomplete_type, false>,
+        is_complete_test<incomplete_type*, true>,
+        is_complete_test<std::vector<int>, true>,
+        // function pointers are complete types too
+        is_complete_test<void (*)(int), true>,
+        // note: even if the function pointer involves an incomplete type,
+        // since it is a pointer type, it is still a complete type
+        is_complete_test<incomplete_type (*)(void*), true>,
+        // array types
+        is_complete_test<int[], false>,
+        is_complete_test<int[5], true>,
+        is_complete_test<char[][4], false>,
+        is_complete_test<char[4][4], true>,
+        is_complete_test<double[], false>,
+        // note: array of known bound of incomplete type is also incomplete
+        is_complete_test<incomplete_type[4], false>,
+        // note: template with incomplete type is complete
+        is_complete_test<pdmath::testing::type_pack<void>, true>,
+        is_complete_test<pdmath::testing::type_pack<incomplete_type>, true>
       >
     >
   )
@@ -941,121 +1087,6 @@ PDMATH_TYPE_TRAITS_TEST(
       pdmath::testing::type_pair_wrapper<std::array<unsigned, 10>, unsigned&>,
       pdmath::testing::type_pair_wrapper<const std::array<int, 8>, const int&>,
       pdmath::testing::type_pair_wrapper<const std::vector<int>, const int&>
-    >
-  )
-);
-
-/**
- * Helper traits to apply `is_addition_supported_with` to a type pair.
- *
- * @tparam T type
- */
-template <typename T>
-struct is_addition_supported_with {};
-
-/**
- * Partial specialization for the `type_pack<T, U>`.
- *
- * @tparam T First type
- * @tparam U Second type
- */
-template <typename T, typename U>
-struct is_addition_supported_with<pdmath::testing::type_pack<T, U>>
-  : pdmath::is_addition_supported_with<T, U> {};
-
-// define is_addition_supported_with tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsAdditionSupportedWithTest,
-  is_addition_supported_with,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      type_pair_case<int, double, true>,
-      type_pair_case<double, int, true>,
-      type_pair_case<std::string, std::string, true>,
-      type_pair_case<int, std::string, false>,
-      type_pair_case<void*, std::string, false>,
-      type_pair_case<void*, unsigned, false>,
-      type_pair_case<char, char, true>,
-      type_pair_case<double*, std::size_t, true>,
-      type_pair_case<std::size_t, double*, true>,
-      type_pair_case<std::vector<int>::iterator, unsigned, true>,
-      type_pair_case<int, std::vector<int>::const_iterator, true>,
-      type_pair_case<pdmath::fibonacci_generator, int, false>,
-      type_pair_case<std::set<unsigned>::iterator, int, false>
-    >
-  )
-);
-
-/**
- * Helper traits to apply `is_subtraction_supported_with` to a type pair.
- *
- * @tparam T type
- */
-template <typename T>
-struct is_subtraction_supported_with {};
-
-/**
- * Partial specialization for the `type_pack<T, U>`.
- *
- * @tparam T First type
- * @tparam U Second type
- */
-template <typename T, typename U>
-struct is_subtraction_supported_with<pdmath::testing::type_pack<T, U>>
-  : pdmath::is_subtraction_supported_with<T, U> {};
-
-// define is_subtraction_supported_with tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsSubtractionSupportedWithTest,
-  is_subtraction_supported_with,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      type_pair_case<double, int, true>,
-      type_pair_case<unsigned, unsigned, true>,
-      type_pair_case<std::set<int>, double, false>,
-      type_pair_case<void*, int, false>,
-      type_pair_case<double*, std::size_t, true>,
-      type_pair_case<std::vector<int>::iterator, unsigned, true>,
-      type_pair_case<unsigned, std::vector<int>::iterator, false>
-    >
-  )
-);
-
-// incomplete type for IsCompleteTest
-class incomplete_type;
-
-// define is_complete tests
-PDMATH_TYPE_TRAITS_TEST(
-  IsCompleteTest,
-  pdmath::is_complete,
-  PDMATH_IDENTITY(
-    ::testing::Types<
-      pdmath::testing::type_value_pair<double, true>,
-      pdmath::testing::type_value_pair<int, true>,
-      pdmath::testing::type_value_pair<void, false>,
-      // pointer to incomplete type is complete (as it is a pointer)
-      pdmath::testing::type_value_pair<void*, true>,
-      pdmath::testing::type_value_pair<incomplete_type, false>,
-      pdmath::testing::type_value_pair<incomplete_type*, true>,
-      pdmath::testing::type_value_pair<std::vector<int>, true>,
-      // function pointers are complete types too
-      pdmath::testing::type_value_pair<void (*)(int), true>,
-      // note: even if the function pointer involves an incomplete type, since
-      // it is a pointer type, it is still a complete type
-      pdmath::testing::type_value_pair<incomplete_type (*)(void*), true>,
-      // array types
-      pdmath::testing::type_value_pair<int[], false>,
-      pdmath::testing::type_value_pair<int[5], true>,
-      pdmath::testing::type_value_pair<char[][4], false>,
-      pdmath::testing::type_value_pair<char[4][4], true>,
-      pdmath::testing::type_value_pair<double[], false>,
-      // note: array of known bound of incomplete type is also incomplete
-      pdmath::testing::type_value_pair<incomplete_type[4], false>,
-      // note: template with incomplete type is complete
-      pdmath::testing::type_value_pair<pdmath::testing::type_pack<void>, true>,
-      pdmath::testing::type_value_pair<
-        pdmath::testing::type_pack<incomplete_type>, true
-      >
     >
   )
 );
