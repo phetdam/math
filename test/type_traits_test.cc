@@ -563,7 +563,29 @@ protected:
   }
 };
 
-// TODO: add is_input_iterator tests
+/**
+ * `pdmath::is_input_iterator` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_input_iterator_test {};
+
+/**
+ * Partial specialization for `pdmath::is_input_iterator` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_input_iterator_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_input_iterator_v<T>);
+  }
+};
 
 /**
  * `pdmath::is_legacy_iterator` test input type.
@@ -901,12 +923,13 @@ public:
 
   /**
    * Post-increment the current value.
+   *
+   * @note It is idiomatic to return the previous value of `*this` but we
+   *  explicitly choose not to for testing purposes.
    */
-  constexpr auto operator++(int) noexcept
+  constexpr void operator++(int) noexcept
   {
-    auto prev = *this;
     ++*this;
-    return prev;
   }
 
   /**
@@ -1223,7 +1246,13 @@ TYPED_TEST_SUITE(
         is_iterator_test<int, false>,
         is_iterator_test<simple_iterator, true>
       >,
-      // TODO: add is_input_iterator tests
+      // pdmath::is_input_iterator
+      ::testing::Types<
+        is_input_iterator_test<std::vector<int>::const_iterator, true>,
+        is_input_iterator_test<std::string::const_iterator, true>,
+        is_input_iterator_test<const char*, true>,
+        is_input_iterator_test<simple_iterator, true>
+      >,
       // pdmath::is_legacy_iterator
       ::testing::Types<
         is_legacy_iterator_test<std::vector<int>::iterator, true>,
