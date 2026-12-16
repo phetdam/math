@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <limits>
 #include <list>
 #include <memory>
 #include <mutex>
@@ -808,6 +809,106 @@ protected:
 };
 
 /**
+ * `pdmath::is_sentinel_for` test input type.
+ *
+ * @tparam S Sentinel type
+ * @tparam I Iterator type
+ * @tparam B Expected result
+ */
+template <typename S, typename I, bool B>
+struct is_sentinel_for_test {};
+
+/**
+ * Partial specialization for `pdmath::is_sentinel_for` tests.
+ *
+ * @tparam S Sentinel type
+ * @tparam I Iterator type
+ * @tparam B Expected result
+ */
+template <typename S, typename I, bool B>
+class TypeTraitsTest<is_sentinel_for_test<S, I, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    // note: extra parentheses to traits helper is a single macro argument
+    EXPECT_EQ(B, (pdmath::is_sentinel_for_v<S, I>));
+  }
+};
+
+/**
+ * C++20 iterator type that should be compared with a sentinel.
+ *
+ * This is a modified `SimpleIterator` from the cppreference page
+ * https://en.cppreference.com/cpp/iterator/input_or_output_iterator.
+ */
+class simple_iterator {
+public:
+  using difference_type = std::ptrdiff_t;
+
+  /**
+   * Sentinel type.
+   *
+   * This ensures iteration stops at `INT_MAX`.
+   */
+  struct sentinel {};
+
+  /**
+   * Default ctor.
+   */
+  constexpr simple_iterator() noexcept = default;
+
+  /**
+   * Return the current value.
+   */
+  constexpr int operator*() const noexcept
+  {
+    return value_;
+  }
+
+  /**
+   * Pre-increment the current value.
+   */
+  constexpr auto& operator++() noexcept
+  {
+    value_++;
+    return *this;
+  }
+
+  /**
+   * Post-increment the current value.
+   */
+  constexpr auto operator++(int) noexcept
+  {
+    auto prev = *this;
+    ++*this;
+    return prev;
+  }
+
+  /**
+   * Indicate when the iterator has reached `INT_MAX`.
+   */
+  constexpr bool operator==(sentinel) const noexcept
+  {
+    return value_ == (std::numeric_limits<decltype(value_)>::max)();
+  }
+
+private:
+  int value_{};
+};
+
+/**
+ * Indicate when the iterator has reached `INT_MAX.`
+ *
+ * This is required to ensure that `operator==` is symmetric.
+ */
+constexpr bool
+operator==(simple_iterator::sentinel s, const simple_iterator& it) noexcept
+{
+  return it == s;
+}
+
+/**
  * `pdmath::is_equality_comparable` test input type.
  *
  * @tparam T Input type
@@ -1158,7 +1259,7 @@ TYPED_TEST_SUITE(
         range_value_test<std::vector<int>, pdmath::always_false<std::string>>,
         range_value_test<std::string, pdmath::always_false<int>>
       >,
-      // pdmath::is_equality_comparable_with_test
+      // pdmath::is_equality_comparable_with
       ::testing::Types<
         is_equality_comparable_with_test<int, double, true>,
         is_equality_comparable_with_test<int, std::string, false>,
@@ -1166,11 +1267,26 @@ TYPED_TEST_SUITE(
         is_equality_comparable_with_test<std::string, const std::string&, true>,
         is_equality_comparable_with_test<float, double, true>,
         is_equality_comparable_with_test<void*, void*, true>,
-        is_equality_comparable_with_test<char, std::variant<int, double>, false>
+        is_equality_comparable_with_test<char, std::variant<int, double>, false>,
+        is_equality_comparable_with_test<char*, int, false>
       >,
-      // pdmath::is_equality_comparable_test
+      // pdmath::is_sentinel_for
+      ::testing::Types<
+        is_sentinel_for_test<const char*, const char*, true>,
+        is_sentinel_for_test<
+          std::vector<int>::iterator,
+          std::vector<int>::iterator,
+          true
+        >,
+        // int is not equality comparable with const char*
+        is_sentinel_for_test<int, const char*, false>,
+        // int is itself not an iterator type
+        is_sentinel_for_test<int, int, false>,
+        is_sentinel_for_test<simple_iterator::sentinel, simple_iterator, true>
+      >,
+      // pdmath::is_equality_comparable
       is_equality_comparable_test_types_template<is_equality_comparable_test>,
-      // pdmath::is_inequality_comparable_test
+      // pdmath::is_inequality_comparable
       is_equality_comparable_test_types_template<is_inequality_comparable_test>,
       // pdmath::is_legacy_input_iterator
       ::testing::Types<

@@ -772,6 +772,34 @@ constexpr bool
 is_equality_comparable_with_v = is_equality_comparable_with<T, U>::value;
 
 /**
+ * Traits type for an iterator sentinel type.
+ *
+ * This satisfies requirements similar to the `std::sentinel_for` concept but
+ * does not require that `S` and `I` have an available `operator!=()`.
+ *
+ * @tparam S Sentinel type
+ * @tparam I Iterator type
+ */
+template <typename S, typename I>
+struct is_sentinel_for : std::bool_constant<
+  is_semiregular_v<S> &&
+  is_iterator_v<I> &&
+  // note: is_equality_comparable_with_v is asymmetric so we need to test both
+  // orderings for operator== resolution to satisfy std::sentinel_for
+  is_equality_comparable_with_v<S, I> &&
+  is_equality_comparable_with_v<I, S>
+> {};
+
+/**
+ * Indicate that a type is a sentinel for an iterator type.
+ *
+ * @tparam S Sentinel type
+ * @tparam I Iterator type
+ */
+template <typename S, typename I>
+constexpr bool is_sentinel_for_v = is_sentinel_for<S, I>::value;
+
+/**
  * Traits type for an equality-comparable type.
  *
  * This simply tests that `a == b` is convertible to `bool`.
