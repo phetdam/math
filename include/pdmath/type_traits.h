@@ -328,6 +328,50 @@ template <typename T>
 constexpr bool is_indirectly_readable_v = is_indirectly_readable<T>::value;
 
 /**
+ * Traits type for an indirectly writable type.
+ *
+ * This describes an object `x` where `*x = std::forward<T>(y)`, where `y` is
+ * of type `T`, possibly deduced from a forwarding reference, and partially
+ * satisfies the `std::indirectly_writable` C++20 concept.
+ *
+ * @tparam O Referenced type
+ * @tparam T Input type
+ */
+template <typename O, typename T, typename = void, typename = void>
+struct is_indirectly_writable : std::false_type {};
+
+/**
+ * True specialization for an type where its reference can be written to.
+ *
+ * @tparam O Referenced type
+ * @tparam T Input type
+ */
+template <typename O, typename T>
+struct is_indirectly_writable<
+  O, T,
+  // note: std::declval<T>() adds rvalue reference which acts like
+  // std::forward<T>() on an lvalue in this unevaluated context
+  std::void_t<decltype(*std::declval<O&>() = std::declval<T>())>,
+  // note: inhibits assigning to a prvalue but allows assigning through a proxy
+  // object that would also implement operator= itself. see details at
+  // https://en.cppreference.com/cpp/iterator/indirectly_writable and
+  // https://github.com/ericniebler/stl2/issues/381.
+  std::void_t<
+  decltype(
+    const_cast<const decltype(*std::declval<O&>())&&>(*std::declval<O&>()) =
+    std::declval<T>()
+  )> > : std::true_type {};
+
+/**
+ * Indicate that a type is indirectly writable with values of type `T`.
+ *
+ * @tparam O Referenced type
+ * @tparam T Input type
+ */
+template <typename O, typename T>
+constexpr bool is_indirectly_writable_v = is_indirectly_writable<O, T>::value;
+
+/**
  * Traits type for a weakly incrementable type.
  *
  * This partially satisfies the C++20 `std::weakly_incrementable` concept. In

@@ -290,6 +290,108 @@ protected:
 };
 
 /**
+ * `pdmath::is_indirectly_writable` test input type.
+ *
+ * @tparam O Referenced type
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename O, typename T, bool B>
+struct is_indirectly_writable_test {};
+
+/**
+ * Partial specialization for `pdmath::is_indirectly_writable` tests.
+ *
+ * @tparam O Referenced type
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename O, typename T, bool B>
+class TypeTraitsTest<is_indirectly_writable_test<O, T, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    // note: extra parentheses to wrap traits as a single macro argument
+    EXPECT_EQ(B, (pdmath::is_indirectly_writable_v<O, T>));
+  }
+};
+
+/**
+ * Type that is indirectly readable but *not* indirectly writable.
+ *
+ * It is not writable because it returns a prvalue that is not a proxy object.
+ */
+struct prvalue_readable {
+  auto operator*() const noexcept
+  {
+    return 0.;
+  }
+};
+
+/**
+ * Type that is indirectly readable *and* indirectly writable.
+ *
+ * It satisfies both traits because it returns a proxy object by value.
+ */
+class prvalue_writable {
+public:
+  /**
+   * Default ctor.
+   */
+  prvalue_writable() noexcept = default;
+
+  /**
+   * Proxy type for the `prvalue_writable`.
+   */
+  class proxy {
+  private:
+    /**
+     * `operator=` constraint type alias.
+     *
+     * @tparam T type
+     */
+    template <typename T>
+    using assign_constraint_t =
+      pdmath::constraint_t<std::is_convertible_v<T, double>>;
+
+  public:
+    proxy(prvalue_writable& o) noexcept : o_{o} {}
+
+    /**
+     * Assignment operator accepting any convetible-to-double type.
+     *
+     * @note `operator=` does not take default arguments.
+     *
+     * @par
+     *
+     * @note For testing we purposefully allow lvalue proxy objects.
+     *
+     * @tparam T type
+     */
+    template <typename T, assign_constraint_t<T> = pdmath::constraint_v>
+    void operator=(T&& v) const noexcept
+    {
+      o_.v_ = v;
+    }
+
+  private:
+    prvalue_writable& o_;
+  };
+
+  /**
+   * Return a proxy object to enable modification.
+   */
+  proxy operator*() noexcept
+  {
+    return *this;
+  }
+
+private:
+  double v_{};
+};
+
+/**
  * `pdmath::is_weakly_incrementable` test input type.
  *
  * @tparam T Input type
@@ -919,7 +1021,19 @@ TYPED_TEST_SUITE(
         is_indirectly_readable_test<std::shared_ptr<std::string>, true>,
         is_indirectly_readable_test<std::string, false>,
         is_indirectly_readable_test<std::vector<int>::iterator, true>,
-        is_indirectly_readable_test<std::string::iterator, true>
+        is_indirectly_readable_test<std::string::iterator, true>,
+        is_indirectly_readable_test<prvalue_readable, true>,
+        is_indirectly_readable_test<prvalue_writable, true>
+      >,
+      // pdmath::is_indirectly_writable
+      ::testing::Types<
+        is_indirectly_writable_test<char*, char, true>,
+        is_indirectly_writable_test<const char*, char, false>,
+        is_indirectly_writable_test<double*, int, true>,
+        is_indirectly_writable_test<std::vector<int>::iterator, unsigned, true>,
+        is_indirectly_writable_test<std::vector<int>::const_iterator, int, false>,
+        is_indirectly_writable_test<prvalue_readable, double, false>,
+        is_indirectly_writable_test<prvalue_writable, int, true>
       >,
       // pdmath::is_weakly_incrementable
       ::testing::Types<
