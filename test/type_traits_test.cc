@@ -539,7 +539,31 @@ protected:
   }
 };
 
-// TODO: add is_iterator and is_input_iterator tests
+/**
+ * `pdmath::is_iterator` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_iterator_test {};
+
+/**
+ * Partial specialization for `pdmath::is_iterator` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_iterator_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_iterator_v<T>);
+  }
+};
+
+// TODO: add is_input_iterator tests
 
 /**
  * `pdmath::is_legacy_iterator` test input type.
@@ -1191,7 +1215,15 @@ TYPED_TEST_SUITE(
         is_semiregular_test<std::unique_ptr<int>, false>,
         is_semiregular_test<std::lock_guard<std::mutex>, false>
       >,
-      // TODO: add is_iterator and is_input_iterator tests
+      // pdmath::is_iterator
+      ::testing::Types<
+        is_iterator_test<std::vector<int>::iterator, true>,
+        is_iterator_test<std::string::iterator, true>,
+        is_iterator_test<const char*, true>,
+        is_iterator_test<int, false>,
+        is_iterator_test<simple_iterator, true>
+      >,
+      // TODO: add is_input_iterator tests
       // pdmath::is_legacy_iterator
       ::testing::Types<
         is_legacy_iterator_test<std::vector<int>::iterator, true>,
