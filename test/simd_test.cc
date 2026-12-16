@@ -39,7 +39,7 @@ struct is_simd_type_test {};
 /**
  * Name generator for SIMD tests.
  *
- * @note Currently unused as CMake < 4.2 doesn't correctly parsed typed tests
+ * @note Currently unused as CMake < 4.2 doesn't correctly parse typed tests
  *  that have custom names provided by a name generator.
  */
 class simd_name_generator {
