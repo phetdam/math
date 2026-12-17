@@ -69,12 +69,17 @@ protected:
  * Infinite sequence generator for a Fibonacci sequence.
  *
  * This models the Fibonacci sequence 0, 1, 1, 2, 3, 5, ... and satisfies the
- * named requirements for a *LegacyInputIterator*. Although still of limited
+ * named requirements for a *LegacyForwardIterator*. Although still of limited
  * practical use, this should be preferred over `basic_fibonacci_generator`,
  * which was originally intended for type traits testing. Furthermore, the
  * `fibonacci_generator` provides `operator()`, which makes it convenient for
  * use as the unary invocable passed to `std::for_each`, or as a generator that
  * returns a new Fibonacci sequence value on every invocation.
+ *
+ * @note `fibonacci_generator` satisfies *LegacyForwardIterator*, not just
+ *  *LegacyInputIterator*, as its `operator*()` returns a reference, its
+ *  `operator++(int)` returns `fibonacci_generator`, and the type itself
+*   satisfies the required multi-pass guarantee.
  */
 class fibonacci_generator : public basic_fibonacci_generator {
 public:
@@ -110,7 +115,7 @@ public:
   /**
    * Advance state to the next Fibonacci number.
    *
-   * This supports the post-increment required by *LegacyInputIterator*.
+   * This supports the post-increment required by *LegacyForwardIterator*.
    */
   constexpr auto operator++(int) noexcept
   {
@@ -132,13 +137,24 @@ public:
 
 private:
   /**
+   * Constraint tag type.
+   *
+   * This is used to provide stronger constraint typing.
+   */
+  struct constraint_tag {};
+
+  /**
    * Traits helper for `operator()` used as a SFINAE constraint.
+   *
+   * @note `constraint_tag` used for stronger constraint typing.
    *
    * @tparam T type
    */
   template <typename T>
-  using output_convertible_t =
-    std::enable_if_t<std::is_convertible_v<std::uint_fast64_t, T>, int>;
+  using output_convertible_t = std::enable_if_t<
+    std::is_convertible_v<std::uint_fast64_t, T>,
+    constraint_tag
+  >;
 
 public:
   /**
@@ -151,7 +167,7 @@ public:
    * @param out Output reference
    */
   template <typename T>
-  constexpr void operator()(T& out, output_convertible_t<T> = 0) noexcept
+  constexpr void operator()(T& out, output_convertible_t<T> = {}) noexcept
   {
     out = *(*this)++;
   }
