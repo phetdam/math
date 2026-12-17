@@ -18,7 +18,9 @@ namespace pdmath {
 /**
  * CPO type for returning the minimum element in a range.
  *
- * This is a wrapper over `std::min_element()` for C++17.
+ * This is a `constexpr` reimplementation of `std::min_element()` with reduced
+ * iterator + sentinel requirements for C++17.  Prefer using this over
+ * `std::min_element()` due to the reduced type requirements.
  */
 struct min_of_cpo {
   /**
@@ -26,18 +28,50 @@ struct min_of_cpo {
    *
    * The elements of the range must be inequality comparable.
    *
-   * @tparam T Range type
+   * @tparam I `std::forward_iterator` or *LegacyForwardIterator* type
+   *
+   * @param it Starting iterator
+   * @param st Ending iterator
+   */
+  template <typename I>
+  constexpr auto operator()(
+    I it,
+    I st,
+    constraint_t<
+      is_forward_iterator_v<I> &&
+      is_less_than_supported_v<iter_value_t<I>> > = {}) const
+  {
+    // iterator to return
+    auto ret = it;
+    // note: only operator== needs to be implemented
+    while (!(it == st)) {
+      if (*it < *ret)
+        ret = it;
+      ++it;
+    }
+    // done
+    return ret;
+  }
+
+  /**
+   * Return an iterator to the minimum element in a range.
+   *
+   * The elements of the range must be inequality comparable.
+   *
+   * @tparam T Forward range
    *
    * @param vs Range of values
    */
   template <typename T>
   constexpr auto operator()(
     T&& vs,
-    constraint_t<is_less_than_supported_v<range_value_t<T>> > = {}) const
+    constraint_t<
+      is_forward_range_v<T> &&
+      is_less_than_supported_v<range_value_t<T>> > = {}) const
   {
     using std::begin;
     using std::end;
-    return std::min_element(begin(vs), end(vs));
+    return (*this)(begin(vs), end(vs));
   }
 };
 
@@ -49,24 +83,60 @@ constexpr min_of_cpo min_of{};
 /**
  * CPO type for returning the maximum element in a range.
  *
- * This is a wrapper over `std::max_element()` for C++17.
+ * This is a `constexpr` reimplementation of `std::max_element()` with reduced
+ * iterator + sentinel requirements for C++17.  Prefer using this over
+ * `std::max_element()` due to the reduced type requirements.
  */
 struct max_of_cpo {
   /**
    * Return an iterator to the maximum element in a range.
    *
+   * The elements of the range must be inequality comparable.
+   *
+   * @tparam I `std::forward_iterator` or *LegacyForwardIterator* type
+   *
+   * @param it Starting iterator
+   * @param st Ending iterator
+   */
+  template <typename I>
+  constexpr auto operator()(
+    I it,
+    I st,
+    constraint_t<
+      is_forward_iterator_v<I> &&
+      is_less_than_supported_v<iter_value_t<I>> > = {}) const
+  {
+    // iterator to return
+    auto ret = it;
+    // note: only operator== needs to be implemented
+    while (!(it == st)) {
+      if (*ret < *it)
+        ret = it;
+      ++it;
+    }
+    // done
+    return ret;
+  }
+
+  /**
+   * Return an iterator to the maximum element in a range.
+   *
    * The elements in the range must be inequality comparable.
    *
-   * @tparam T Range type
+   * @tparam T Forward range
+   *
+   * @param vs Range of values
    */
   template <typename T>
   constexpr auto operator()(
     T&& vs,
-    constraint_t<is_less_than_supported_v<range_value_t<T>> > = {}) const
+    constraint_t<
+      is_forward_range_v<T> &&
+      is_less_than_supported_v<range_value_t<T>> > = {}) const
   {
     using std::begin;
     using std::end;
-    return std::max_element(begin(vs), end(vs));
+    return (*this)(begin(vs), end(vs));
   }
 };
 
