@@ -954,6 +954,34 @@ template <typename T>
 constexpr bool is_input_iterator_v = is_input_iterator<T>::value;
 
 /**
+ * Traits type for a C++20-like input range.
+ *
+ * This partially satisfies the `std::input_range` concept.
+ *
+ * @tparam T type
+ */
+template <typename T, typename = void>
+struct is_input_range : std::false_type {};
+
+/**
+ * True specialization for an input range.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_input_range<
+  T, std::enable_if_t<is_input_iterator_v<range_iterator_t<T>>> >
+  : std::true_type {};
+
+/**
+ * Indicate that a type is similar to a C++20 `std::input_range`.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_input_range_v = is_input_range<T>::value;
+
+/**
  * Traits type for a *LegacyInputIterator*.
  *
  * This indicates an iterator that satisfies *LegacyInputIterator* semantics
@@ -1018,6 +1046,34 @@ struct is_forward_iterator : std::bool_constant<
  */
 template <typename T>
 constexpr bool is_forward_iterator_v = is_forward_iterator<T>::value;
+
+/**
+ * Traits type for a C++20-like forward range.
+ *
+ * This partially satisfies the `std::forward_range` concept.
+ *
+ * @tparam T type
+ */
+template <typename T, typename = void>
+struct is_forward_range : std::false_type {};
+
+/**
+ * True specialization for a forward range.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_forward_range<
+  T, std::enable_if_t<is_forward_iterator_v<range_iterator_t<T>>> >
+  : std::true_type {};
+
+/**
+ * Indicate that a type is similar to a C++20 `std::forward_range`.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_forward_range_v = is_forward_range<T>::value;
 
 // TODO: add is_addition_supported[_v]<T>
 

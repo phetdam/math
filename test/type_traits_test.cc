@@ -640,30 +640,6 @@ operator==(simple_iterator::sentinel s, const simple_iterator& it) noexcept
 }
 
 /**
- * `pdmath::is_input_iterator` test input type.
- *
- * @tparam T Input type
- * @tparam B Expected result
- */
-template <typename T, bool B>
-struct is_input_iterator_test {};
-
-/**
- * Partial specialization for `pdmath::is_input_iterator` tests.
- *
- * @tparam T Input type
- * @tparam B Expected result
- */
-template <typename T, bool B>
-class TypeTraitsTest<is_input_iterator_test<T, B>> : public ::testing::Test {
-protected:
-  void operator()() const
-  {
-    EXPECT_EQ(B, pdmath::is_input_iterator_v<T>);
-  }
-};
-
-/**
  * `pdmath::is_legacy_iterator` test input type.
  *
  * @tparam T Input type
@@ -1074,6 +1050,69 @@ protected:
 };
 
 /**
+ * `pdmath::is_input_iterator` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_input_iterator_test {};
+
+/**
+ * Partial specialization for `pdmath::is_input_iterator` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_input_iterator_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_input_iterator_v<T>);
+  }
+};
+
+/**
+ * `pdmath::is_input_range` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_input_range_test {};
+
+/**
+ * Partial specialization for `pdmath::is_input_range` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_input_range_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_input_range_v<T>);
+  }
+};
+
+// note: reused by some other range type traits tests. Test should be a class
+// template that takes the input type and expected boolean result
+template <template <typename, bool> typename Test>
+using is_xrange_test_types_template = ::testing::Types<
+  Test<std::vector<double>, true>,
+  Test<std::forward_list<int>, true>,
+  Test<std::list<int>, true>,
+  Test<const char*, false>,
+  // note: reference added to array internally
+  Test<int[10], true>,
+  // note: reference added to array internally is collapsed
+  Test<int (&)[10], true>,
+  Test<std::array<double, 16>, true>
+>;
+
+/**
  * `pdmath::is_legacy_input_iterator` test input type.
  *
  * @tparam T Input type
@@ -1176,6 +1215,30 @@ public:
 
 private:
   int value_{};
+};
+
+/**
+ * `pdmath::is_forward_range` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_forward_range_test {};
+
+/**
+ * Partial specialization for `pdmath::is_forward_range` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_forward_range_test<T, B>> : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_forward_range_v<T>);
+  }
 };
 
 /**
@@ -1383,15 +1446,6 @@ TYPED_TEST_SUITE(
         is_iterator_test<simple_iterator, true>,
         is_iterator_test<simple_forward_iterator, true>
       >,
-      // pdmath::is_input_iterator
-      ::testing::Types<
-        is_input_iterator_test<std::vector<int>::const_iterator, true>,
-        is_input_iterator_test<std::string::const_iterator, true>,
-        is_input_iterator_test<const char*, true>,
-        is_input_iterator_test<pdmath::fibonacci_generator, true>,
-        is_input_iterator_test<simple_iterator, true>,
-        is_input_iterator_test<simple_forward_iterator, true>
-      >,
       // pdmath::is_legacy_iterator
       ::testing::Types<
         is_legacy_iterator_test<std::vector<int>::iterator, true>,
@@ -1512,6 +1566,17 @@ TYPED_TEST_SUITE(
         // note: operator++(int) returns fibonacci_generator
         is_incrementable_test<pdmath::fibonacci_generator, true>
       >,
+      // pdmath::is_input_iterator
+      ::testing::Types<
+        is_input_iterator_test<std::vector<int>::const_iterator, true>,
+        is_input_iterator_test<std::string::const_iterator, true>,
+        is_input_iterator_test<const char*, true>,
+        is_input_iterator_test<pdmath::fibonacci_generator, true>,
+        is_input_iterator_test<simple_iterator, true>,
+        is_input_iterator_test<simple_forward_iterator, true>
+      >,
+      // pdmath::is_input_range
+      is_xrange_test_types_template<is_input_range_test>,
       // pdmath::is_legacy_input_iterator
       ::testing::Types<
         is_legacy_input_iterator_test<std::vector<int>::iterator, true>,
@@ -1541,6 +1606,8 @@ TYPED_TEST_SUITE(
         is_forward_iterator_test<const double*, true>,
         is_forward_iterator_test<const void*, false>
       >,
+      // pdmath::is_forward_range
+      is_xrange_test_types_template<is_forward_range_test>,
       // pdmath::is_addition_supported_with
       ::testing::Types<
         is_addition_supported_with_test<int, double, true>,
