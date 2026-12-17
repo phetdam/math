@@ -912,7 +912,8 @@ constexpr bool is_input_iterator_v = is_input_iterator<T>::value;
 /**
  * Traits type for a *LegacyInputIterator*.
  *
- * This satisfies the *LegacyInputIterator* named requirements.
+ * This indicates an iterator that satisfies *LegacyInputIterator* semantics
+ * while not requiring `std::iterator_traits` type member requirements.
  *
  * @tparam T type
  */
@@ -946,7 +947,7 @@ struct is_legacy_input_iterator<
 > : std::true_type {};
 
 /**
- * Indicate that a type satisfies *LegacyInputIterator*.
+ * Indicate that a type satisfies *LegacyInputIterator* semantics.
  *
  * @tparam T type
  */
