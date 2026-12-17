@@ -158,6 +158,38 @@ struct for_each_cpo {
    *
    * @note It is required that the callable must operate on a reference.
    *
+   * @tparam I `std::input_iterator` or *LegacyInputIterator* type
+   * @tparam S Sentinel type for `I`
+   * @tparam F Unary invocable
+   *
+   * @param it Starting iterator
+   * @param st Sentinel value
+   * @param f Unary invocable to apply
+   */
+  template <typename I, typename S, typename F>
+  constexpr auto operator()(
+    I it,
+    S st,
+    F&& f,
+    constraint_t<
+      is_input_iterator_v<I> &&
+      is_sentinel_for_v<S, I> &&
+      std::is_invocable_v<F, iter_value_t<I>&> > = {}) const
+  {
+    // note: only operator== needs implementation
+    while (!(it == st)) {
+      f(*it);
+      ++it;
+    }
+    // forwarded
+    return std::forward<F>(f);
+  }
+
+  /**
+   * Invoke the unary callable on each element of the range.
+   *
+   * @note It is required that the callable must operate on a reference.
+   *
    * @tparam T Range type
    * @tparam F Unary invocable
    *
@@ -168,20 +200,13 @@ struct for_each_cpo {
   constexpr auto operator()(
     T&& vs,
     F&& f,
-    constraint_t<std::is_invocable_v<F, range_value_t<T>&> > = {}) const
+    constraint_t<
+      is_input_range_v<T> &&
+      std::is_invocable_v<F, range_value_t<T>&> > = {}) const
   {
     using std::begin;
     using std::end;
-    // note: it need only be a LegacyIterator and st can be a sentinel type
-    auto it = begin(vs);
-    auto st = end(vs);
-    // note: only operator== needs implementation
-    while (!(it == st)) {
-      f(*it);
-      ++it;
-    }
-    // forwarded
-    return std::forward<F>(f);
+    return (*this)(begin(vs), end(vs), std::forward<F>(f));
   }
 };
 
