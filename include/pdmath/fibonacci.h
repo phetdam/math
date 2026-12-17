@@ -26,7 +26,8 @@ namespace pdmath {
  * This could be used to model an infinite Fibonacci number sequence starting
  * from zero, e.g. 0, 1, 1, 2, 3, 5, ... and so on. Although this is of limited
  * practical interest, it is useful as an example of a *LegacyIterator* without
- * the additional *LegacyInputIterator* type requirements.
+ * the additional *LegacyInputIterator* type requirements and without any of
+ * the required iterator type aliases for `std::iterator_traits`.
  */
 class basic_fibonacci_generator {
 public:
@@ -69,17 +70,17 @@ protected:
  * Infinite sequence generator for a Fibonacci sequence.
  *
  * This models the Fibonacci sequence 0, 1, 1, 2, 3, 5, ... and satisfies the
- * named requirements for a *LegacyForwardIterator*. Although still of limited
+ * semantic requirements for a *LegacyForwardIterator*. Although of limited
  * practical use, this should be preferred over `basic_fibonacci_generator`,
  * which was originally intended for type traits testing. Furthermore, the
  * `fibonacci_generator` provides `operator()`, which makes it convenient for
  * use as the unary invocable passed to `std::for_each`, or as a generator that
  * returns a new Fibonacci sequence value on every invocation.
  *
- * @note `fibonacci_generator` satisfies *LegacyForwardIterator*, not just
- *  *LegacyInputIterator*, as its `operator*()` returns a reference, its
- *  `operator++(int)` returns `fibonacci_generator`, and the type itself
-*   satisfies the required multi-pass guarantee.
+ * @note `fibonacci_generator` satisfies *LegacyForwardIterator* semantics, not
+ *  just *LegacyInputIterator* semantics, as its `operator*()` returns a
+ *  reference, its `operator++(int)` returns `fibonacci_generator`, and the
+ *  type itself satisfies the required multi-pass guarantee.
  */
 class fibonacci_generator : public basic_fibonacci_generator {
 public:
