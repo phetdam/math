@@ -623,6 +623,58 @@ struct iter_reference<T, std::enable_if_t<is_indirectly_readable_v<T>> > {
 };
 
 /**
+ * Traits type for a range's iterator type.
+ *
+ * @tparam T type
+ */
+template <typename T, typename = void>
+struct range_iterator {};
+
+/**
+ * Partial specialization for a range.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct range_iterator<T, std::enable_if_t<is_range_v<T>> > {
+  using type = decltype(std::begin(std::declval<T&>()));
+};
+
+/**
+ * SFINAE type alias for a range's iterator type.
+ *
+ * @tparam T type
+ */
+template <typename T>
+using range_iterator_t = typename range_iterator<T>::type;
+
+/**
+ * Traits type for a range's sentinel type.
+ *
+ * @tparam T type
+ */
+template <typename T, typename = void>
+struct range_sentinel {};
+
+/**
+ * Partial specialization for a range.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct range_sentinel<T, std::enable_if_t<is_range_v<T>> > {
+  using type = decltype(std::end(std::declval<T&>()));
+};
+
+/**
+ * SFINAE type alias for a range's sentinel type.
+ *
+ * @tparam T type
+ */
+template <typename T>
+using range_sentinel_t = typename range_sentinel<T>::type;
+
+/**
  * SFINAE helper for the reference type of an iterator-like type.
  *
  * @note `iter_reference_t<T>` need *not* be a reference type. For example,
@@ -638,7 +690,7 @@ using iter_reference_t = typename iter_reference<T>::type;
  *
  * @tparam T type
  */
-template <typename T, typename = void, typename = void>
+template <typename T, typename = void>
 struct range_reference {};
 
 /**
@@ -647,12 +699,8 @@ struct range_reference {};
  * @tparam T type
  */
 template <typename T>
-struct range_reference<
-  T,
-  std::enable_if_t<is_range_v<T>>,
-  std::void_t<iter_reference_t<decltype(std::begin(std::declval<T&>()))>>
-> {
-  using type = iter_reference_t<decltype(std::begin(std::declval<T&>()))>;
+struct range_reference<T, std::void_t<iter_reference_t<range_iterator_t<T>>> > {
+  using type = iter_reference_t<range_iterator_t<T>>;
 };
 
 /**
@@ -699,7 +747,7 @@ using iter_value_t = typename iter_value<T>::type;
  *
  * @tparam T type
  */
-template <typename T, typename = void, typename = void>
+template <typename T, typename = void>
 struct range_value {};
 
 /**
@@ -708,12 +756,8 @@ struct range_value {};
  * @tparam T type
  */
 template <typename T>
-struct range_value<
-  T,
-  std::enable_if_t<is_range_v<T>>,
-  std::void_t<iter_value_t<decltype(std::begin(std::declval<T&>()))>>
-> {
-  using type = iter_value_t<decltype(std::begin(std::declval<T&>()))>;
+struct range_value<T, std::void_t<iter_value_t<range_iterator_t<T>>> > {
+  using type = iter_value_t<range_iterator_t<T>>;
 };
 
 /**
