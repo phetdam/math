@@ -565,6 +565,81 @@ protected:
 };
 
 /**
+ * C++20 iterator type that should be compared with a sentinel.
+ *
+ * This is a modified `SimpleIterator` from the cppreference page
+ * https://en.cppreference.com/cpp/iterator/input_or_output_iterator and
+ * satisfies the `std::input_iterator` C++20 concept.
+ */
+class simple_iterator {
+public:
+  using difference_type = std::ptrdiff_t;
+  using value_type = int;
+
+  /**
+   * Sentinel type.
+   *
+   * This ensures iteration stops at `INT_MAX`.
+   */
+  struct sentinel {};
+
+  /**
+   * Default ctor.
+   */
+  constexpr simple_iterator() noexcept = default;
+
+  /**
+   * Return the current value.
+   */
+  constexpr int operator*() const noexcept
+  {
+    return value_;
+  }
+
+  /**
+   * Pre-increment the current value.
+   */
+  constexpr auto& operator++() noexcept
+  {
+    value_++;
+    return *this;
+  }
+
+  /**
+   * Post-increment the current value.
+   *
+   * @note It is idiomatic to return the previous value of `*this` but we
+   *  explicitly choose not to for testing purposes.
+   */
+  constexpr void operator++(int) noexcept
+  {
+    ++*this;
+  }
+
+  /**
+   * Indicate when the iterator has reached `INT_MAX`.
+   */
+  constexpr bool operator==(sentinel) const noexcept
+  {
+    return value_ == (std::numeric_limits<decltype(value_)>::max)();
+  }
+
+private:
+  int value_{};
+};
+
+/**
+ * Indicate when the iterator has reached `INT_MAX.`
+ *
+ * This is required to ensure that `operator==` is symmetric.
+ */
+constexpr bool
+operator==(simple_iterator::sentinel s, const simple_iterator& it) noexcept
+{
+  return it == s;
+}
+
+/**
  * `pdmath::is_input_iterator` test input type.
  *
  * @tparam T Input type
@@ -884,79 +959,6 @@ protected:
 };
 
 /**
- * C++20 iterator type that should be compared with a sentinel.
- *
- * This is a modified `SimpleIterator` from the cppreference page
- * https://en.cppreference.com/cpp/iterator/input_or_output_iterator.
- */
-class simple_iterator {
-public:
-  using difference_type = std::ptrdiff_t;
-
-  /**
-   * Sentinel type.
-   *
-   * This ensures iteration stops at `INT_MAX`.
-   */
-  struct sentinel {};
-
-  /**
-   * Default ctor.
-   */
-  constexpr simple_iterator() noexcept = default;
-
-  /**
-   * Return the current value.
-   */
-  constexpr int operator*() const noexcept
-  {
-    return value_;
-  }
-
-  /**
-   * Pre-increment the current value.
-   */
-  constexpr auto& operator++() noexcept
-  {
-    value_++;
-    return *this;
-  }
-
-  /**
-   * Post-increment the current value.
-   *
-   * @note It is idiomatic to return the previous value of `*this` but we
-   *  explicitly choose not to for testing purposes.
-   */
-  constexpr void operator++(int) noexcept
-  {
-    ++*this;
-  }
-
-  /**
-   * Indicate when the iterator has reached `INT_MAX`.
-   */
-  constexpr bool operator==(sentinel) const noexcept
-  {
-    return value_ == (std::numeric_limits<decltype(value_)>::max)();
-  }
-
-private:
-  int value_{};
-};
-
-/**
- * Indicate when the iterator has reached `INT_MAX.`
- *
- * This is required to ensure that `operator==` is symmetric.
- */
-constexpr bool
-operator==(simple_iterator::sentinel s, const simple_iterator& it) noexcept
-{
-  return it == s;
-}
-
-/**
  * `pdmath::is_equality_comparable` test input type.
  *
  * @tparam T Input type
@@ -1119,6 +1121,61 @@ protected:
   {
     EXPECT_EQ(B, pdmath::is_forward_iterator_v<T>);
   }
+};
+
+/**
+ * C++20 forward iterator type satisfying `std::forward_iterator`.
+ *
+ * This is a modified `SimpleForwardIterator` from the cppreference page
+ * https://en.cppreference.com/cpp/iterator/forward_iterator.
+ */
+class simple_forward_iterator {
+public:
+  using difference_type = std::ptrdiff_t;
+  using value_type = int;
+
+  /**
+   * Default ctor.
+   */
+  constexpr simple_forward_iterator() noexcept = default;
+
+  /**
+   * Return the current value.
+   */
+  constexpr int operator*() const noexcept
+  {
+    return value_;
+  }
+
+  /**
+   * Pre-increment the current value.
+   */
+  constexpr auto& operator++() noexcept
+  {
+    value_++;
+    return *this;
+  }
+
+  /**
+   * Post-increment the current value.
+   */
+  constexpr auto operator++(int) noexcept
+  {
+    auto res = *this;
+    ++*this;
+    return res;
+  }
+
+  /**
+   * Compare against another `simple_forward_iterator` for equality.
+   */
+  constexpr bool operator==(const simple_forward_iterator& it) const noexcept
+  {
+    return value_ == it.value_;
+  }
+
+private:
+  int value_{};
 };
 
 /**
@@ -1323,7 +1380,8 @@ TYPED_TEST_SUITE(
         is_iterator_test<const char*, true>,
         is_iterator_test<int, false>,
         is_iterator_test<pdmath::fibonacci_generator, true>,
-        is_iterator_test<simple_iterator, true>
+        is_iterator_test<simple_iterator, true>,
+        is_iterator_test<simple_forward_iterator, true>
       >,
       // pdmath::is_input_iterator
       ::testing::Types<
@@ -1331,7 +1389,8 @@ TYPED_TEST_SUITE(
         is_input_iterator_test<std::string::const_iterator, true>,
         is_input_iterator_test<const char*, true>,
         is_input_iterator_test<pdmath::fibonacci_generator, true>,
-        is_input_iterator_test<simple_iterator, true>
+        is_input_iterator_test<simple_iterator, true>,
+        is_input_iterator_test<simple_forward_iterator, true>
       >,
       // pdmath::is_legacy_iterator
       ::testing::Types<
@@ -1474,6 +1533,7 @@ TYPED_TEST_SUITE(
         // note: simple_iterator is not equality-comparable with itself and
         // doesn't satisfy incrementable since its operator++(int) returns void
         is_forward_iterator_test<simple_iterator, false>,
+        is_forward_iterator_test<simple_forward_iterator, true>,
         // note: fibonacci_generator satisfies *LegacyForwardIterator* named
         // requirements and so is equality-comparable with itself and has an
         // operator++(int) that returns fibonacci_generator
