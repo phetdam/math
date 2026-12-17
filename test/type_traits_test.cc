@@ -10,6 +10,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <forward_list>
 #include <deque>
 #include <limits>
 #include <list>
@@ -1021,6 +1022,56 @@ protected:
 };
 
 /**
+ * `pdmath::is_regular` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_regular_test {};
+
+/**
+ * Partial specialization for `pdmath::is_regular` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_regular_test<T, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_regular_v<T>);
+  }
+};
+
+/**
+ * `pdmath::is_incrementable` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_incrementable_test {};
+
+/**
+ * Partial specialization for `pdmath::is_incrementable` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_incrementable_test<T, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_incrementable_v<T>);
+  }
+};
+
+/**
  * `pdmath::is_legacy_input_iterator` test input type.
  *
  * @tparam T Input type
@@ -1042,6 +1093,31 @@ protected:
   void operator()() const
   {
     EXPECT_EQ(B, pdmath::is_legacy_input_iterator_v<T>);
+  }
+};
+
+/**
+ * `pdmath::is_forward_iterator` test input type.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+struct is_forward_iterator_test {};
+
+/**
+ * Partial specialization for `pdmath::is_forward_iterator` tests.
+ *
+ * @tparam T Input type
+ * @tparam B Expected result
+ */
+template <typename T, bool B>
+class TypeTraitsTest<is_forward_iterator_test<T, B>>
+  : public ::testing::Test {
+protected:
+  void operator()() const
+  {
+    EXPECT_EQ(B, pdmath::is_forward_iterator_v<T>);
   }
 };
 
@@ -1233,10 +1309,12 @@ TYPED_TEST_SUITE(
       // pdmath::is_semiregular
       ::testing::Types<
         is_semiregular_test<std::monostate, true>,
+        is_semiregular_test<pdmath::type_identity<int>, true>,
         is_semiregular_test<std::string, true>,
         is_semiregular_test<std::mutex, false>,
         is_semiregular_test<std::unique_ptr<int>, false>,
-        is_semiregular_test<std::lock_guard<std::mutex>, false>
+        is_semiregular_test<std::lock_guard<std::mutex>, false>,
+        is_semiregular_test<simple_iterator, true>
       >,
       // pdmath::is_iterator
       ::testing::Types<
@@ -1244,6 +1322,7 @@ TYPED_TEST_SUITE(
         is_iterator_test<std::string::iterator, true>,
         is_iterator_test<const char*, true>,
         is_iterator_test<int, false>,
+        is_iterator_test<pdmath::fibonacci_generator, true>,
         is_iterator_test<simple_iterator, true>
       >,
       // pdmath::is_input_iterator
@@ -1251,6 +1330,7 @@ TYPED_TEST_SUITE(
         is_input_iterator_test<std::vector<int>::const_iterator, true>,
         is_input_iterator_test<std::string::const_iterator, true>,
         is_input_iterator_test<const char*, true>,
+        is_input_iterator_test<pdmath::fibonacci_generator, true>,
         is_input_iterator_test<simple_iterator, true>
       >,
       // pdmath::is_legacy_iterator
@@ -1349,6 +1429,30 @@ TYPED_TEST_SUITE(
       is_equality_comparable_test_types_template<is_equality_comparable_test>,
       // pdmath::is_inequality_comparable
       is_equality_comparable_test_types_template<is_inequality_comparable_test>,
+      // pdmath::is_regular
+      ::testing::Types<
+        is_regular_test<int, true>,
+        // note: operator== for std::monostate is defined out-of-line
+        is_regular_test<std::monostate, true>,
+        // note: type_identity<T> has no operator==
+        is_regular_test<pdmath::type_identity<int>, false>,
+        is_regular_test<std::unique_ptr<double[]>, false>,
+        is_regular_test<simple_iterator, false>,
+        is_regular_test<std::vector<int>::const_iterator, true>,
+        is_regular_test<pdmath::fibonacci_generator, true>
+      >,
+      // pdmath::is_incrementable
+      ::testing::Types<
+        is_incrementable_test<int, true>,
+        is_incrementable_test<const void*, false>,
+        is_incrementable_test<const int*, true>,
+        is_incrementable_test<std::forward_list<int>::iterator, true>,
+        is_incrementable_test<std::vector<int>::const_iterator, true>,
+        // note: operator++(int) returns void
+        is_incrementable_test<simple_iterator, false>,
+        // note: operator++(int) returns fibonacci_generator
+        is_incrementable_test<pdmath::fibonacci_generator, true>
+      >,
       // pdmath::is_legacy_input_iterator
       ::testing::Types<
         is_legacy_input_iterator_test<std::vector<int>::iterator, true>,
@@ -1362,6 +1466,20 @@ TYPED_TEST_SUITE(
         is_legacy_input_iterator_test<std::string, false>,
         is_legacy_input_iterator_test<pdmath::basic_fibonacci_generator, false>,
         is_legacy_input_iterator_test<pdmath::fibonacci_generator, true>
+      >,
+      // pdmath::is_forward_iterator
+      ::testing::Types<
+        is_forward_iterator_test<std::forward_list<int>::iterator, true>,
+        is_forward_iterator_test<std::vector<int>::const_iterator, true>,
+        // note: simple_iterator is not equality-comparable with itself and
+        // doesn't satisfy incrementable since its operator++(int) returns void
+        is_forward_iterator_test<simple_iterator, false>,
+        // note: fibonacci_generator satisfies *LegacyForwardIterator* named
+        // requirements and so is equality-comparable with itself and has an
+        // operator++(int) that returns fibonacci_generator
+        is_forward_iterator_test<pdmath::fibonacci_generator, true>,
+        is_forward_iterator_test<const double*, true>,
+        is_forward_iterator_test<const void*, false>
       >,
       // pdmath::is_addition_supported_with
       ::testing::Types<

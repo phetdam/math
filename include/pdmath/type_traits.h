@@ -513,23 +513,13 @@ constexpr bool is_default_initializable_v = is_default_initializable<T>::value;
 /**
  * Traits type for a C++20 semiregular type.
  *
- * This satsifies `std::semiregular`, i.e. copyable and default-initializable.
- *
- * @tparam T type
- */
-template <typename T, typename = void>
-struct is_semiregular : std::false_type {};
-
-/**
- * True specialization for a semiregular type.
+ * This satisfies `std::semiregular`, i.e. copyable and default-initializable.
  *
  * @tparam T type
  */
 template <typename T>
-struct is_semiregular<
-  T,
-  std::enable_if_t<is_copyable_v<T> && is_default_initializable_v<T>>
-> : std::true_type {};
+struct is_semiregular : std::bool_constant<
+  is_copyable_v<T> && is_default_initializable_v<T> > {};
 
 /**
  * Indicate that a type is semiregular.
@@ -851,6 +841,57 @@ template <typename T>
 constexpr bool is_inequality_comparable_v = is_inequality_comparable<T>::value;
 
 /**
+ * Traits type for a C++20 regular type.
+ *
+ * This satisfies the C++20 `std::regular` concept.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_regular : std::bool_constant<
+  is_semiregular_v<T> && is_equality_comparable_v<T> > {};
+
+/**
+ * Indicate that a type is a regular type in the C++20 sense.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_regular_v = is_regular<T>::value;
+
+/**
+ * Traits type for an incrementable type.
+ *
+ * This satisfies the C++20 `std::incrementable` concept. In particular, unlike
+ * `is_weakly_incrementable<T>`, the `T` type must be copyable, equality-
+ * comparable, and for a `T` object `v`, `v++` must yield a `T` prvalue.
+ *
+ * @tparam T type
+ */
+template <typename T, typename = void, typename = void>
+struct is_incrementable : std::false_type {};
+
+/**
+ * True specialization for an incrementable type.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_incrementable<
+  T,
+  std::enable_if_t<is_regular_v<T> && is_weakly_incrementable_v<T>>,
+  std::enable_if_t<std::is_same_v<decltype(std::declval<T&>()++), T>> >
+  : std::true_type {};
+
+/**
+ * Indicate that a type is a C++20 [strongly] incrementable type.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_incrementable_v = is_incrementable<T>::value;
+
+/**
  * Traits type for a C++20-like input iterator.
  *
  * This partially satisfies the `std::input_iterator` concept.
@@ -911,6 +952,27 @@ struct is_legacy_input_iterator<
  */
 template <typename T>
 constexpr bool is_legacy_input_iterator_v = is_legacy_input_iterator<T>::value;
+
+/**
+ * Traits type for a C++20-like forward iterator.
+ *
+ * This partially satisfies the `std::forward_iterator` concept.
+ *
+ * @tparam T type
+ */
+template <typename T>
+struct is_forward_iterator : std::bool_constant<
+  is_input_iterator_v<T> &&
+  is_incrementable_v<T> &&
+  is_sentinel_for_v<T, T> > {};
+
+/**
+ * Indicate that a type is similar to a C++20 `std::forward_iterator`.
+ *
+ * @tparam T type
+ */
+template <typename T>
+constexpr bool is_forward_iterator_v = is_forward_iterator<T>::value;
 
 // TODO: add is_addition_supported[_v]<T>
 
